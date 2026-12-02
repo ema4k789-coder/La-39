@@ -306,3 +306,10 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 #form input[name="nombre_persona"]{text-transform:uppercase}
 .revision-item.revision-quitado{opacity:.62}
 @media(max-width:480px){.revision-campos{grid-template-columns:1fr}}
+
+/* Un color por grado: puntos del mapa, fichas de la lista y grados de salidas. */
+.item .grado-chip{display:inline-flex;align-items:center;gap:5px;margin:0;font-weight:700;white-space:nowrap}
+.grado-chip::before{content:"";width:9px;height:9px;flex:none;border-radius:50%;background:var(--grado-color,#6b7280);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.stats-scroll tbody td:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grado-color,#6b7280);margin-right:5px;vertical-align:baseline}
+.salida-chip{background:#f29b45;background:color-mix(in srgb,var(--grado-color,#f29b45) 20%,#fff);border-color:var(--grado-color,#c26a12)}
+.salida-chip button{border-color:var(--grado-color,#c26a12)}

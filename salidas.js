@@ -116,6 +116,9 @@
       const chip = document.createElement("span"), texto = document.createElement("span"),
         quitar = document.createElement("button");
       chip.className = "salida-chip";
+      const color = colorGrado(grado);
+      chip.style.setProperty("--grado-color", color);
+      chip.style.background = color + "33";
       texto.textContent = gradoEtiqueta(grado);
       quitar.type = "button";
       quitar.textContent = "✕";

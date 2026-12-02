@@ -324,6 +324,7 @@ function renderGradeStats() {
       const pending = stats.total - stats.located;
       const row = document.createElement("tr");
       if (selected === key) row.className = "active";
+      row.style.setProperty("--grado-color", colorGrado(course));
       row.tabIndex = 0;
       row.title = selected === key
         ? "Quitar el filtro y ver todos los grados"
@@ -643,10 +644,16 @@ function render() {
     const name = document.createElement("strong"), info = document.createElement("span");
     name.textContent = p.nombre_persona || "Sin nombre";
     const locationStatus = validGeometry(f) ? "Ubicado" : (p.ubicacion_referencia || "Pendiente");
-    info.textContent = (p.numero_alumno ? "N.º " + p.numero_alumno + " · " : "") + label(f) +
+    const chipGrado = document.createElement("span");
+    chipGrado.className = "grado-chip";
+    chipGrado.style.setProperty("--grado-color", colorGrado(p.curso));
+    chipGrado.textContent = label(f);
+    info.append(
+      p.numero_alumno ? "N.º " + p.numero_alumno + " · " : "",
+      chipGrado,
       (p.permanencia === true ? " · Permanece" : "") +
       (duplicates.has(normalizedDni(p)) ? " · DNI repetido: revisar" : "") + " · " +
-      locationStatus + (p.direccion_texto ? " · " + p.direccion_texto : "");
+      locationStatus + (p.direccion_texto ? " · " + p.direccion_texto : ""));
     item.append(name, info);
     item.addEventListener("click", () => activarAlumno(p));
     const acciones = document.createElement("span"), nombre = p.nombre_persona || "el alumno";
@@ -662,7 +669,7 @@ function render() {
       const [lng, lat] = f.geometry.coordinates;
       const resaltado = p.persona_id === selectedId;
       const marker = L.circleMarker([lat, lng], { pane: "students", radius: resaltado ? 9 : 7,
-        color: resaltado ? "#111" : "#fff", weight: resaltado ? 3 : 2.5, fillColor: "#ff6b00", fillOpacity: 0.98 });
+        color: resaltado ? "#111" : "#fff", weight: resaltado ? 3 : 2.5, fillColor: colorGrado(p.curso), fillOpacity: 0.98 });
       marker.on("click", event => {
         L.DomEvent.stopPropagation(event);
         if (picking) {
@@ -732,6 +739,14 @@ function selectStudent(id) {
 function gradeLabel(value) {
   const [course, division] = String(value || "").split("-");
   return course ? course + "° " + (division || "") : "sin grado";
+}
+
+// Un color por grado: el mismo en los puntos del mapa y en las fichas de grado.
+const COLORES_GRADO = { 1: "#0072B2", 2: "#009E73", 3: "#E69F00", 4: "#CC79A7", 5: "#56B4E9", 6: "#D55E00" };
+const COLOR_SIN_GRADO = "#6b7280";
+function colorGrado(curso) {
+  const numero = Number((String(curso == null ? "" : curso).match(/\d+/) || [0])[0]);
+  return COLORES_GRADO[numero] || COLOR_SIN_GRADO;
 }
 
 // El traslado sólo mueve el grado: si la ficha tiene otros cambios sin guardar,
@@ -1950,11 +1965,13 @@ $("salirApp").onclick = async () => {
   const boton = $("salirApp");
   boton.disabled = true;
   try {
-    if (window.ApiApp && !ApiApp.local) await ApiApp.post("/api/salir", {});
+    if (window.ApiApp) await ApiApp.post("/api/salir", {});
   } catch (error) {
-    boton.disabled = false;
-    status("No se pudo cerrar: " + error.message);
-    return;
+    if (window.ApiApp && !ApiApp.local) {
+      boton.disabled = false;
+      status("No se pudo cerrar: " + error.message);
+      return;
+    }
   }
   mostrarPantallaCerrada();
 };
