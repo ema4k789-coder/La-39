@@ -1,12 +1,12 @@
 "use strict";
 // Service worker de la app EP 39 (PWA): guarda toda la aplicación para que abra
 // sin internet. Al cambiar la versión en version.js se descarta la caché vieja.
-// Actualización 2.7.2: base con los 780 alumnos de la app del teléfono (26/11/2026)
-// y lista cifrada de cambios para la sección Revisión. La r3 fuerza a renovar la
-// caché publicada al cambiar la sección Revisión a anotador de pendientes.
-importScripts("./version.js?v=4");
+// Actualización 2.7.7: base con los 772 alumnos del 01/12/2026 y lista de
+// Revisión vacía (los casos se agregan en cada equipo). La r5 fuerza a renovar
+// la caché publicada al cambiar la base y la sección Revisión.
+importScripts("./version.js?v=5");
 
-const CACHE = "ep39-" + self.VERSION_APP + "-r4";
+const CACHE = "ep39-" + self.VERSION_APP + "-r5";
 const ARCHIVOS = [
   "./index.html",
   "./estilos.css",

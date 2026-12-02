@@ -3,7 +3,7 @@
 window.LLAVES_EP39 = {
   "version": 1,
   "generacion": "20261126-6178",
-  "datosId": "8944daab4b9c70a6",
+  "datosId": "17f4dba20c2ea4a0",
   "kdf": {
     "token": {
       "iteraciones": 210000,
@@ -16,17 +16,17 @@ window.LLAVES_EP39 = {
   "archivos": {
     "datos-iniciales": {
       "ruta": "datos-cifrados/datos-iniciales.bin",
-      "iv": "a46nMPu7FCphAi63",
+      "iv": "Mfu/CFLdiNf7xt0i",
       "global": "DATOS_INICIALES"
     },
     "padron-inicial": {
       "ruta": "datos-cifrados/padron-inicial.bin",
-      "iv": "iqCkDVqk62q5vwSc",
+      "iv": "1ZFuFd3SKzsdVbm0",
       "global": "PADRON_INICIAL"
     },
     "revision-inicial": {
       "ruta": "datos-cifrados/revision-inicial.bin",
-      "iv": "uac/W2Qb71/97hfF",
+      "iv": "XDWOR5t5WSidUNKV",
       "global": "REVISION_EP39"
     }
   },
