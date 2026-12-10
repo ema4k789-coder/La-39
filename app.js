@@ -661,6 +661,27 @@ function botonFila(etiqueta, icono, accion, peligro) {
   return boton;
 }
 
+function selectSexoFila(p) {
+  const select = document.createElement("select");
+  select.className = "sexo-fila";
+  select.setAttribute("aria-label", "Sexo de " + (p.nombre_persona || "el alumno"));
+  [["", "Sin marcar"], ["M", "Mujer"], ["MT", "Mujer trans/travesti"], ["V", "Varón"],
+   ["VT", "Varón trans/masculinidad trans"], ["NB", "No binario"], ["O", "Otra"],
+   ["ND", "No desea responder"]].forEach(([valor, texto]) => {
+    const opcion = document.createElement("option");
+    opcion.value = valor;
+    opcion.textContent = texto;
+    select.appendChild(opcion);
+  });
+  const valor = String(p.sexo || "").toUpperCase();
+  select.value = ["V", "M", "MT", "VT", "NB", "O", "ND"].indexOf(valor) >= 0 ? valor : "";
+  select.addEventListener("change", evento => {
+    evento.stopPropagation();
+    marcarSexo(p, select.value);
+  });
+  return select;
+}
+
 function botonSexo(p, valor, etiqueta) {
   const activo = String(p.sexo || "").toUpperCase() === valor;
   const boton = document.createElement("button");
@@ -847,6 +868,7 @@ function render() {
     acciones.append(
       botonSexo(p, "V", "varón"),
       botonSexo(p, "M", "mujer"),
+      selectSexoFila(p),
       botonFila("Editar ficha de " + nombre, ICONO_EDITAR, () => {
         if (selectStudent(p.persona_id)) openStudentDialog();
       }),

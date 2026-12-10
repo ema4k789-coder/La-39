@@ -337,6 +337,6 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 @media(max-width:650px){.sexo-btn{width:34px;min-width:34px;height:34px}}
 
 
-.stats-toggle.on{background:#14532d;border-color:#14532d}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.45}
+.stats-toggle.on{background:#14532d;border-color:#14532d}.sexo-fila{max-width:132px;height:30px;padding:0 4px;border:1px solid #b9c6d3;border-radius:6px;background:#fff;font-size:11px}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) .sexo-fila{display:none}body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.55}
 
-.toggle-genero.on{background:#14532d;border-color:#14532d;color:#fff}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.45}
+.toggle-genero.on{background:#14532d;border-color:#14532d;color:#fff}.sexo-fila{max-width:132px;height:30px;padding:0 4px;border:1px solid #b9c6d3;border-radius:6px;background:#fff;font-size:11px}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) .sexo-fila{display:none}body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.55}

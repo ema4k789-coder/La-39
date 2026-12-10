@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -40,7 +40,6 @@
     <div class="top-actions" id="mapActions">
       <button id="openUpdate" type="button">Actualización</button>
       <div class="more-menu" id="moreMenu">
-      <button id="toggleEditarSexo" class="toggle-genero" type="button" aria-pressed="false" title="Habilitar o bloquear el marcado de sexo">Género: OFF</button>
         <button id="moreToggle" class="more-toggle" type="button" aria-expanded="false" aria-controls="morePanel" aria-haspopup="true">Más <span aria-hidden="true">▾</span></button>
         <div id="morePanel" class="more-panel">
           <a href="/api/exportar.xlsx" download id="exportExcel">Exportar Excel</a>
@@ -75,6 +74,7 @@
             <option value="pending">Pendientes</option>
             <option value="located">Con ubicación</option>
           </select>
+          <button id="toggleEditarSexo" class="toggle-genero" type="button" aria-pressed="false" title="Mostrar u ocultar las opciones de género">Género: OFF</button>
         </div>
         <div class="filter-status">
           <span id="resultCount" role="status" aria-live="polite">Cargando alumnos…</span>
@@ -381,6 +381,6 @@
     </div>
   </dialog>
   <script src="leaflet/leaflet.js"></script>
-  <script src="nucleo/arranque.js?v=16"></script>
+  <script src="nucleo/arranque.js?v=17"></script>
 </body>
 </html>
