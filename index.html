@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=22">
+  <link rel="stylesheet" href="estilos.css?v=23">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
   <script src="version.js?v=4"></script>
@@ -198,10 +198,10 @@
           <p class="hint">Consultá el sexo registrado y corregilo. Encendé «Género» para marcar: cada cambio se guarda al instante en la ficha del alumno.</p>
         </div>
         <div class="genero-tools">
-          <button type="button" id="toggleGeneroPanel" class="toggle-genero" aria-pressed="false" title="Mostrar u ocultar las opciones de género">Género: OFF</button>
           <input id="generoBuscar" type="search" placeholder="Buscar alumno, DNI o curso" aria-label="Buscar alumnos por género">
           <button type="button" id="generoLimpiar" class="enlace" hidden>Quitar búsqueda</button>
         </div>
+                <div class="genero-toggle-fila"><button type="button" id="toggleGeneroPanel" class="toggle-genero" aria-pressed="false" title="Mostrar u ocultar las opciones de género">Género: OFF</button></div>
         <p id="generoResumen" class="genero-resumen" role="status" aria-live="polite"></p>
       </div>
       <div id="generoLista" class="genero-lista"></div>
