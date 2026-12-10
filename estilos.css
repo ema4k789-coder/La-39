@@ -340,3 +340,5 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 .stats-toggle.on{background:#14532d;border-color:#14532d}.sexo-fila{width:68px;max-width:68px;height:24px;padding:0 1px;border:1px solid #b9c6d3;border-radius:5px;background:#fff;font-size:9px}@media(max-width:650px){.item-actions{gap:3px}}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) .sexo-fila{display:none}body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.55}
 
 .toggle-genero.on{background:#14532d;border-color:#14532d;color:#fff}.sexo-fila{width:68px;max-width:68px;height:24px;padding:0 1px;border:1px solid #b9c6d3;border-radius:5px;background:#fff;font-size:9px}@media(max-width:650px){.item-actions{gap:3px}}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) .sexo-fila{display:none}body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.55}
+
+body.editar-sexo .item-action{display:none}
