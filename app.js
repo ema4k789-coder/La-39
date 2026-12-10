@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esTelefono = () => window.matchMedia("(max-width: 650px)").matches;
 const fields = ["nombre_persona", "numero_alumno", "dni", "fecha_nacimiento", "direccion_texto", "referente_familiar",
-  "responsable_nacionalidad", "responsable_actividad", "telefono_contacto_familia", "observaciones"];
+  "responsable_nacionalidad", "responsable_actividad", "telefono_contacto_familia", "observaciones", "sexo"];
 const importFields = [["numero_alumno", "Número de alumno"], ["nombre", "Nombre del alumno *"], ["dni", "DNI"], ["fecha_nacimiento", "Fecha de nacimiento"],
   ["responsable", "Responsable"], ["responsable_nacionalidad", "Nacionalidad responsable"],
   ["responsable_actividad", "Actividad responsable"], ["direccion", "Domicilio *"], ["telefono", "Teléfono"]];
@@ -10,6 +10,7 @@ let features = [], revision = 0, schoolYear = 0, graduationYear = 0, selectedId 
 let idsSalidaActiva = null, nombreSalidaActiva = "";
 let countRequest = 0;
 let fichaDirty = false, locationSaving = false, formSaving = false;
+let ultimoEliminado = null, papeleraItems = [];
 let limitesPartido = L.latLngBounds([-35.2455, -58.2986], [-34.8251, -57.7433]);
 let anilloPartido = null, ultimoCentroValido = null;
 // Canvas: con cientos de puntos, el arrastre del mapa responde más fluido que con SVG.
@@ -142,7 +143,7 @@ function toast(message, type) {
 }
 
 function status(message) {
-  $("status").textContent = message;
+  $("statusText").textContent = message;
   $("studentDialogStatus").textContent = message;
   if (!message || STATUS_SILENCE.test(message)) return;
   toast(message, STATUS_ERROR.test(message) ? "error" : STATUS_OK.test(message) ? "success" : "info");
@@ -288,8 +289,15 @@ function updateYearLabel() {
     : "Alumnos y domicilios · mapa offline";
 }
 
+// Búsqueda tolerante: sin tildes, sin importar mayúsculas ni el orden de las palabras.
+function normalizarBusqueda(texto) {
+  return String(texto == null ? "" : texto).normalize("NFD")
+    .replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 function visibleStudents() {
-  const term = $("search").value.trim().toLocaleLowerCase("es");
+  const terminos = normalizarBusqueda($("search").value).split(" ").filter(Boolean);
   return features.filter(f => {
     if (!student(f)) return false;
     const p = f.properties;
@@ -297,8 +305,10 @@ function visibleStudents() {
     if ($("location").value === "pending" && validGeometry(f)) return false;
     if ($("location").value === "located" && !validGeometry(f)) return false;
     if (idsSalidaActiva && !idsSalidaActiva.has(p.persona_id)) return false;
-    return !term || [p.nombre_persona, p.numero_alumno, p.dni, p.direccion_texto, p.referente_familiar].some(v =>
-      String(v || "").toLocaleLowerCase("es").includes(term));
+    if (!terminos.length) return true;
+    const buscable = normalizarBusqueda([p.nombre_persona, p.numero_alumno, p.dni,
+      p.direccion_texto, p.referente_familiar].join(" "));
+    return terminos.every(termino => buscable.includes(termino));
   }).sort(compareBySurname);
 }
 
@@ -349,6 +359,23 @@ function renderGradeStats() {
         if (index === 3) cell.className = "pending";
         row.appendChild(cell);
       });
+      const sexo = document.createElement("td");
+      sexo.className = "stats-sexo";
+      for (const [valor, texto] of [["V", "V"], ["M", "M"]]) {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.textContent = texto;
+        boton.className = "sexo-btn" + (valor === "M" ? " mujer" : "");
+        boton.title = "Marcar todo " + gradeLabel(key) + " como " + (valor === "V" ? "varones" : "mujeres");
+        boton.setAttribute("aria-label", boton.title);
+        boton.disabled = !stats.total;
+        boton.addEventListener("click", evento => {
+          evento.stopPropagation();
+          marcarGrado(key, valor, stats.total);
+        });
+        sexo.appendChild(boton);
+      }
+      row.appendChild(sexo);
       body.appendChild(row);
     }
   }
@@ -620,6 +647,148 @@ function botonFila(etiqueta, icono, accion, peligro) {
   return boton;
 }
 
+function botonSexo(p, valor, etiqueta) {
+  const activo = String(p.sexo || "").toUpperCase() === valor;
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "sexo-btn" + (valor === "M" ? " mujer" : "") + (activo ? " on" : "");
+  boton.textContent = valor;
+  boton.title = "Marcar a " + (p.nombre_persona || "el alumno") + " como " + etiqueta +
+    (activo ? " (ya marcado: clic para quitar)" : "");
+  boton.setAttribute("aria-label", boton.title);
+  boton.setAttribute("aria-pressed", activo ? "true" : "false");
+  boton.addEventListener("click", evento => {
+    evento.stopPropagation();
+    marcarSexo(p, activo ? "" : valor);
+  });
+  return boton;
+}
+
+async function marcarSexo(p, valor) {
+  if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
+  const etiqueta = valor === "V" ? "varón" : valor === "M" ? "mujer" : "sin marcar";
+  try {
+    await post("/api/sexo", { revision, id: p.persona_id, sexo: valor });
+    await loadData(true);
+    status((p.nombre_persona || "El alumno") + " quedó " + etiqueta + ".");
+  } catch (error) {
+    status("No se pudo marcar el sexo: " + error.message);
+  }
+}
+
+async function marcarGrado(grado, valor, total) {
+  if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
+  const etiqueta = valor === "V" ? "varones" : "mujeres";
+  if (!confirm("¿Marcar los " + total + " alumnos de " + gradeLabel(grado) + " como " + etiqueta + "?")) return;
+  try {
+    const result = await post("/api/sexo", { revision, grado, sexo: valor });
+    await loadData(true);
+    status(result.cantidad + " alumnos de " + gradeLabel(grado) + " marcados como " + etiqueta + ".");
+  } catch (error) {
+    status("No se pudo marcar el grado: " + error.message);
+  }
+}
+
+async function refrescarPapelera() {
+  try {
+    const data = await ApiApp.get("/api/papelera");
+    papeleraItems = Array.isArray(data.items) ? data.items : [];
+    $("trashCount").textContent = String(papeleraItems.length);
+  } catch (error) {
+    papeleraItems = [];
+    $("trashCount").textContent = "?";
+  }
+  return papeleraItems;
+}
+
+function renderPapelera() {
+  const caja = $("trashList");
+  caja.textContent = "";
+  $("emptyTrash").disabled = !papeleraItems.length;
+  if (!papeleraItems.length) {
+    const vacia = document.createElement("p");
+    vacia.className = "hint";
+    vacia.textContent = "La papelera está vacía.";
+    caja.appendChild(vacia);
+    return;
+  }
+  papeleraItems.forEach(item => {
+    const fila = document.createElement("div"), datos = document.createElement("div");
+    fila.className = "trash-item";
+    const nombre = document.createElement("strong"), detalle = document.createElement("span");
+    nombre.textContent = item.nombre || "Sin nombre";
+    detalle.textContent = (item.grado ? gradeLabel(item.grado) : "Sin grado") +
+      (item.eliminado_en ? " · " + item.eliminado_en.slice(0, 10) : "");
+    datos.append(nombre, detalle);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = "Restaurar";
+    boton.addEventListener("click", () => restaurarAlumno(item.id));
+    fila.append(datos, boton);
+    caja.appendChild(fila);
+  });
+}
+
+async function restaurarAlumno(id) {
+  if (formSaving) { status("Esperá a que termine el guardado."); return; }
+  const item = papeleraItems.find(elemento => elemento.id === id);
+  try {
+    await post("/api/papelera/restaurar", { revision, id });
+    if (ultimoEliminado && ultimoEliminado.id === id) {
+      ultimoEliminado = null;
+      $("undoDelete").hidden = true;
+    }
+    await loadData(true);
+    await refrescarPapelera();
+    renderPapelera();
+    status((item ? item.nombre : "El alumno") + " se restauró correctamente.");
+  } catch (error) {
+    status("No se pudo restaurar: " + error.message);
+  }
+}
+
+async function deshacerEliminacion() {
+  if (!ultimoEliminado || formSaving) return;
+  const { id, nombre } = ultimoEliminado;
+  ultimoEliminado = null;
+  $("undoDelete").hidden = true;
+  try {
+    await post("/api/papelera/restaurar", { revision, id });
+    await loadData();
+    refrescarPapelera();
+    status((nombre || "El alumno") + " se restauró correctamente.");
+  } catch (error) {
+    status("No se pudo restaurar: " + error.message);
+  }
+}
+
+$("undoDelete").onclick = deshacerEliminacion;
+
+$("openTrash").onclick = async () => {
+  $("trashStatus").textContent = "Cargando...";
+  renderPapelera();
+  $("trashDialog").showModal();
+  await refrescarPapelera();
+  renderPapelera();
+  $("trashStatus").textContent = "";
+};
+
+$("emptyTrash").onclick = async () => {
+  if (!papeleraItems.length) return;
+  if (!confirm("¿Vaciar la papelera? Se eliminan definitivamente " + papeleraItems.length + " alumnos.")) return;
+  try {
+    await post("/api/papelera/vaciar", { revision });
+    ultimoEliminado = null;
+    $("undoDelete").hidden = true;
+    await refrescarPapelera();
+    renderPapelera();
+    $("trashStatus").textContent = "La papelera quedó vacía.";
+    status("Papelera vaciada.");
+  } catch (error) {
+    $("trashStatus").textContent = "No se pudo vaciar: " + error.message;
+  }
+};
+
 function render() {
   const students = visibleStudents();
   const total = features.filter(student);
@@ -659,6 +828,8 @@ function render() {
     const acciones = document.createElement("span"), nombre = p.nombre_persona || "el alumno";
     acciones.className = "item-actions";
     acciones.append(
+      botonSexo(p, "V", "varón"),
+      botonSexo(p, "M", "mujer"),
       botonFila("Editar ficha de " + nombre, ICONO_EDITAR, () => {
         if (selectStudent(p.persona_id)) openStudentDialog();
       }),
@@ -795,7 +966,7 @@ async function eliminarAlumno(id) {
   if (!feature) { status("No se encontró el alumno para eliminar."); return; }
   const p = feature.properties, name = p.nombre_persona || "el alumno", enFicha = id === selectedId;
   const aviso = enFicha && dirty ? " También se descartan los cambios sin guardar de esta ficha." : "";
-  if (!confirm("¿Eliminar a " + name + " (" + gradeLabel(gradeOf(p)) + ")? Se borran su ficha y su ubicación. " +
+  if (!confirm("¿Eliminar a " + name + " (" + gradeLabel(gradeOf(p)) + ")? La ficha se mueve a la Papelera y se puede restaurar. " +
       "Antes se guarda un respaldo." + aviso)) return;
   formSaving = true;
   if (enFicha) $("deleteStudent").disabled = true;
@@ -812,7 +983,10 @@ async function eliminarAlumno(id) {
       updateMoveGrade(); updateDeleteButton();
       if ($("studentDialog").open) closeStudentDialog();
     }
-    status("Alumno eliminado del padrón. Respaldo guardado: " + (result.respaldo || "sí") + ".");
+    ultimoEliminado = { id, nombre: name };
+    $("undoDelete").hidden = false;
+    refrescarPapelera();
+    status("Alumno eliminado. Está en la Papelera para restaurarlo. Respaldo guardado: " + (result.respaldo || "sí") + ".");
   } catch (error) {
     status("No se pudo eliminar: " + error.message);
     updateDeleteButton();
@@ -2064,6 +2238,7 @@ loadStreets();
 loadData().then(() => {
   map.invalidateSize();
   $("fit").click();
+  refrescarPapelera();
   status((ApiApp.local ? "Base local lista. " : "Base conectada. ") + "Elegí un alumno o importá un Excel.");
 }).catch(error => status("Error al abrir la base: " + error.message));
 window.addEventListener("beforeunload", event => { if (dirty) { event.preventDefault(); event.returnValue = ""; } });

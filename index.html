@@ -47,6 +47,7 @@
           <button id="openYear" type="button" title="Cambiar el año lectivo en curso o abrir un año nuevo">Año lectivo</button>
           <button id="openPromotion" type="button" title="Promover todos los grupos al año siguiente">Promoción</button>
           <button id="openMemory" type="button" title="Ver los alumnos que egresaron en años anteriores">Memoria</button>
+          <button id="openTrash" type="button" title="Ver y restaurar alumnos eliminados">Papelera <span id="trashCount" class="badge">0</span></button>
         </div>
       </div>
       <button id="openImport" class="primary" type="button">Importar Excel</button>
@@ -59,7 +60,7 @@
         <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
         <div class="stats-scroll" id="statsScroll">
           <table>
-            <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th></tr></thead>
+            <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th><th title="Marcar varones o mujeres en todo el grado">Sexo</th></tr></thead>
             <tbody id="gradeStatsBody"></tbody>
           </table>
         </div>
@@ -121,6 +122,7 @@
         <label>Nombre y apellido<input name="nombre_persona" required></label>
         <div class="row"><label>Número de alumno<input name="numero_alumno" inputmode="numeric"></label><label>Grado<select name="grado" required></select></label></div>
         <label class="check-field"><input name="permanencia" type="checkbox"> Permanece en el mismo grado (no promueve)</label>
+        <div class="row"><label>Sexo<select name="sexo"><option value="">Sin marcar</option><option value="V">Varón</option><option value="M">Mujer</option></select></label></div>
         <div class="grade-move" id="gradeMove"><button type="button" id="moveGrade" disabled>Trasladar al grado seleccionado</button><span id="moveGradeHelp" class="hint">Seleccioná un alumno guardado para trasladarlo.</span></div>
         <div class="row"><label>Fecha de nacimiento<input name="fecha_nacimiento" placeholder="dd/mm/aaaa"></label><label>DNI<input name="dni" inputmode="numeric"></label></div>
         <p id="duplicateDni" class="hint" role="status" hidden></p>
@@ -141,7 +143,7 @@
         <button class="primary save" type="submit">Guardar ficha y ubicación</button>
         <div class="delete-block">
           <button type="button" id="deleteStudent" class="danger">Eliminar alumno</button>
-          <span class="hint">Borra la ficha y su ubicación. Antes se guarda un respaldo.</span>
+          <span class="hint">La ficha se mueve a la Papelera y se puede restaurar. Antes se guarda un respaldo.</span>
         </div>
       </form>
       </div>
@@ -199,7 +201,7 @@
       <div id="revisionLista" class="revision-lista"></div>
     </div>
   </section>
-  <footer id="status" role="status" aria-live="polite">Iniciando...</footer>
+  <footer id="status" role="status" aria-live="polite"><span id="statusText">Iniciando...</span><button id="undoDelete" type="button" hidden>Deshacer</button></footer>
   <script>
     (function(){
       var ver = document.getElementById('appVersion');
@@ -311,6 +313,13 @@
       <button id="import" class="primary">Importar y ubicar</button>
     </div>
     <p id="importStatus" role="status"></p>
+  </dialog>
+  <dialog id="trashDialog">
+    <form method="dialog" class="dialog-head"><h2>Papelera</h2><button value="cancel" aria-label="Cerrar">✕</button></form>
+    <p>Los alumnos eliminados quedan acá con su ficha y ubicación, y se pueden restaurar.</p>
+    <div id="trashList" class="trash-list"></div>
+    <div class="actions"><button type="button" id="emptyTrash" class="danger">Vaciar papelera</button></div>
+    <p id="trashStatus" class="hint" role="status"></p>
   </dialog>
   <dialog id="updateDialog">
     <form method="dialog" class="dialog-head"><h2>Actualización de datos</h2><button value="cancel" aria-label="Cerrar">✕</button></form>

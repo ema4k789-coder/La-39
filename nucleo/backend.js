@@ -11,7 +11,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function(Alumnos) {
   const EDITABLE = ["nombre_persona", "numero_alumno", "dni", "fecha_nacimiento", "direccion_texto",
     "referente_familiar", "responsable_nacionalidad", "responsable_actividad",
-    "telefono_contacto_familia", "observaciones"];
+    "telefono_contacto_familia", "observaciones", "sexo"];
   const PERMANENCIA = "permanencia";
   const CAMPOS_EXPORTACION = [["Alumno", "nombre_persona"], ["Número de alumno", "numero_alumno"],
     ["DNI", "dni"], ["Fecha de nacimiento", "fecha_nacimiento"], ["Curso", "curso"],
@@ -59,6 +59,19 @@
 
   function listaSalidas(datos) {
     return datos && Array.isArray(datos.salidas) ? datos.salidas : [];
+  }
+
+  function listaPapelera(datos) {
+    return datos && Array.isArray(datos.papelera) ? datos.papelera : [];
+  }
+
+  function resumenPapelera(entrada) {
+    const props = (entrada && entrada.feature && entrada.feature.properties) || {};
+    const curso = String(props.curso || "").trim();
+    const division = String(props.division || "").trim().toUpperCase();
+    return { id: String(props.persona_id || ""), nombre: String(props.nombre_persona || ""),
+      grado: curso && division ? curso + "-" + division : curso,
+      eliminado_en: String((entrada && entrada.eliminado_en) || "") };
   }
 
   function normalizarSalida(entrada, anio) {
@@ -723,9 +736,71 @@
           throw new Error("No se encontró el alumno o su identificador está repetido.");
         }
         const respaldo = await almacen.respaldar();
-        datos.features = datos.features.filter(feature => feature !== matches[0]);
+        const feature = matches[0];
+        const papelera = listaPapelera(datos).filter(item => item && item.id !== identifier);
+        papelera.push({ id: identifier, eliminado_en: new Date().toISOString(),
+          feature: JSON.parse(JSON.stringify(feature)) });
+        datos.papelera = papelera;
+        datos.features = datos.features.filter(item => item !== feature);
         const nuevaRevision = await almacen.guardar(revision, datos);
         return { id: identifier, respaldo, revision: nuevaRevision };
+      },
+
+      async papelera() {
+        const estado = await cargarEstado();
+        const items = listaPapelera(estado.datos).map(resumenPapelera)
+          .sort((uno, otro) => String(otro.eliminado_en).localeCompare(String(uno.eliminado_en)));
+        return { revision: estado.revision, items };
+      },
+
+      async restaurarAlumno(payload) {
+        payload = payload || {};
+        const estado = await cargarEstado();
+        await comprobarRevision(payload.revision, estado.revision);
+        const identifier = String(payload.id || "");
+        const entrada = listaPapelera(estado.datos).find(item => item && item.id === identifier);
+        if (!identifier || !entrada) throw new Error("Ese alumno ya no está en la papelera.");
+        if (estado.datos.features.some(feature => Alumnos.student(feature) &&
+            (feature.properties || {}).persona_id === identifier)) {
+          throw new Error("Ese alumno ya está en la base.");
+        }
+        const datos = { ...estado.datos, features: estado.datos.features.concat([entrada.feature]),
+          papelera: listaPapelera(estado.datos).filter(item => item !== entrada) };
+        const revision = await almacen.guardar(estado.revision, datos);
+        return { id: identifier, revision };
+      },
+
+      async vaciarPapelera(payload) {
+        const estado = await cargarEstado();
+        await comprobarRevision((payload || {}).revision, estado.revision);
+        if (!listaPapelera(estado.datos).length) return { revision: estado.revision };
+        const revision = await almacen.guardar(estado.revision, { ...estado.datos, papelera: [] });
+        return { revision };
+      },
+
+      async sexo(payload) {
+        payload = payload || {};
+        const valor = String(payload.sexo || "").trim().toUpperCase();
+        if (valor !== "" && valor !== "V" && valor !== "M") throw new Error("El sexo indicado no es válido.");
+        const estado = await cargarEstado();
+        await comprobarRevision(payload.revision, estado.revision);
+        const identifier = String(payload.id || "");
+        let objetivos;
+        if (identifier) {
+          objetivos = estado.datos.features.filter(feature => Alumnos.student(feature) &&
+            (feature.properties || {}).persona_id === identifier);
+        } else if (payload.grado) {
+          const [course, division] = Alumnos.parseGrade(payload.grado);
+          objetivos = estado.datos.features.filter(feature => Alumnos.student(feature) &&
+            String((feature.properties || {}).curso) === course &&
+            String((feature.properties || {}).division || "").toUpperCase() === division);
+        } else {
+          throw new Error("Indicá el alumno o el grado a marcar.");
+        }
+        if (!objetivos.length) throw new Error("No se encontraron alumnos para marcar.");
+        for (const feature of objetivos) feature.properties.sexo = valor;
+        const revision = await almacen.guardar(estado.revision, estado.datos);
+        return { cantidad: objetivos.length, revision };
       },
 
       async salidas() {

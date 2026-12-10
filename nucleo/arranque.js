@@ -4,7 +4,7 @@
 (function() {
   const params = new URLSearchParams(location.search);
   const local = window.MODO_LOCAL === true || params.has("local") || location.protocol === "file:";
-  const aviso = text => { const status = document.getElementById("status"); if (status) status.textContent = text; };
+  const aviso = text => { const status = document.getElementById("statusText") || document.getElementById("status"); if (status) status.textContent = text; };
 
   function cargar(src) {
     return new Promise((resolve, reject) => {
@@ -122,6 +122,7 @@
       "/api/estado": () => backend.estado(),
       "/api/datos": () => backend.datos(),
       "/api/mapa-base": () => backend.mapaBase(),
+      "/api/papelera": () => backend.papelera(),
       "/api/salidas": () => backend.salidas()
     };
     const acciones = {
@@ -137,6 +138,9 @@
       "/api/promocion": body => backend.promocion(body),
       "/api/trasladar": body => backend.trasladar(body),
       "/api/eliminar": body => backend.eliminar(body),
+      "/api/papelera/restaurar": body => backend.restaurarAlumno(body),
+      "/api/papelera/vaciar": body => backend.vaciarPapelera(body),
+      "/api/sexo": body => backend.sexo(body),
       "/api/datos-actualizacion": body => backend.importarActualizacion(body),
       "/api/salidas": body => body && body.accion === "eliminar"
         ? backend.eliminarSalida(body) : backend.guardarSalida(body)

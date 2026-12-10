@@ -313,3 +313,25 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 .stats-scroll tbody td:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grado-color,#6b7280);margin-right:5px;vertical-align:baseline}
 .salida-chip{background:#f29b45;background:color-mix(in srgb,var(--grado-color,#f29b45) 20%,#fff);border-color:var(--grado-color,#c26a12)}
 .salida-chip button{border-color:var(--grado-color,#c26a12)}
+
+
+#status{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#statusText{flex:1;min-width:0}
+#undoDelete{padding:3px 12px;border:1px solid #1f4e79;border-radius:999px;background:#fff;color:#1f4e79;font-weight:700;cursor:pointer}
+#undoDelete:hover{background:#ffe9d2}
+.sexo-btn{width:30px;min-width:30px;height:30px;padding:0;border:1px solid #b9c6d3;border-radius:50%;background:#fff;color:#22303c;font-weight:700;font-size:12px;cursor:pointer;touch-action:manipulation}
+.sexo-btn.mujer{border-color:#c989b6}
+.sexo-btn.on{background:#1f4e79;border-color:#1f4e79;color:#fff}
+.sexo-btn.mujer.on{background:#b0367a;border-color:#b0367a}
+.stats-sexo{white-space:nowrap}
+.stats-sexo .sexo-btn{width:26px;min-width:26px;height:26px;font-size:11px}
+.stats-sexo .sexo-btn+.sexo-btn{margin-left:3px}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#1f4e79;color:#fff;font-size:11px;line-height:18px;text-align:center}
+#trashDialog{max-width:560px}
+.trash-list{max-height:50vh;overflow:auto;margin:8px 0}
+.trash-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-bottom:1px solid #e2e8ee}
+.trash-item div{display:flex;flex-direction:column;min-width:0}
+.trash-item span{color:#5b6b7a;font-size:12px}
+.trash-item button{padding:5px 12px}
+@media(min-width:651px){.item-actions{flex-direction:row;flex-wrap:wrap;width:86px;justify-content:center;align-content:center}}
+@media(max-width:650px){.sexo-btn{width:34px;min-width:34px;height:34px}}
