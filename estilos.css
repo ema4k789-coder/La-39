@@ -338,3 +338,5 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 
 
 .stats-toggle.on{background:#14532d;border-color:#14532d}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.45}
+
+.toggle-genero.on{background:#14532d;border-color:#14532d;color:#fff}body:not(.editar-sexo) .sexo-btn,body:not(.editar-sexo) select[name="sexo"]{pointer-events:none;opacity:.45}

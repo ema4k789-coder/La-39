@@ -40,6 +40,7 @@
     <div class="top-actions" id="mapActions">
       <button id="openUpdate" type="button">Actualización</button>
       <div class="more-menu" id="moreMenu">
+      <button id="toggleEditarSexo" class="toggle-genero" type="button" aria-pressed="false" title="Habilitar o bloquear el marcado de sexo">Género: OFF</button>
         <button id="moreToggle" class="more-toggle" type="button" aria-expanded="false" aria-controls="morePanel" aria-haspopup="true">Más <span aria-hidden="true">▾</span></button>
         <div id="morePanel" class="more-panel">
           <a href="/api/exportar.xlsx" download id="exportExcel">Exportar Excel</a>
@@ -57,7 +58,7 @@
     <section class="sidebar">
       <div class="summary" id="summary">Cargando base...</div>
       <section class="grade-stats" aria-label="Estadísticas por grado">
-        <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleEditarSexo" class="stats-toggle" aria-pressed="false">Editar género: OFF</button><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
+        <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
         <div class="stats-scroll" id="statsScroll">
           <table>
             <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th><th title="Marcar varones o mujeres en todo el grado">Sexo</th></tr></thead>

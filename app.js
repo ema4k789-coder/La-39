@@ -416,7 +416,7 @@ function setupEditarSexo() {
   let habilitado = false;
   const aplicar = () => {
     document.body.classList.toggle("editar-sexo", habilitado);
-    button.textContent = "Editar género: " + (habilitado ? "ON" : "OFF");
+    button.textContent = "Género: " + (habilitado ? "ON" : "OFF");
     button.classList.toggle("on", habilitado);
     button.setAttribute("aria-pressed", String(habilitado));
   };
@@ -680,7 +680,7 @@ function botonSexo(p, valor, etiqueta) {
 
 async function marcarSexo(p, valor) {
   if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
-  if (!document.body.classList.contains("editar-sexo")) { status("Encendé \u00abEditar género\u00bb para cambiar la marca."); return; }
+  if (!document.body.classList.contains("editar-sexo")) { status("Encendé \u00abGénero\u00bb para cambiar la marca."); return; }
   const etiquetas = { V: "varón", M: "mujer", MT: "mujer trans/travesti", VT: "varón trans/masculinidad trans", NB: "no binario", O: "otra", ND: "no desea responder" };
   const etiqueta = etiquetas[valor] || "sin marcar";
   try {
@@ -694,7 +694,7 @@ async function marcarSexo(p, valor) {
 
 async function marcarGrado(grado, valor, total) {
   if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
-  if (!document.body.classList.contains("editar-sexo")) { status("Encendé \u00abEditar género\u00bb para cambiar la marca."); return; }
+  if (!document.body.classList.contains("editar-sexo")) { status("Encendé \u00abGénero\u00bb para cambiar la marca."); return; }
   const etiqueta = valor === "V" ? "varones" : "mujeres";
   if (!confirm("¿Marcar los " + total + " alumnos de " + gradeLabel(grado) + " como " + etiqueta + "?")) return;
   try {
