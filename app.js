@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 const $ = id => document.getElementById(id);
 const esTelefono = () => window.matchMedia("(max-width: 650px)").matches;
 const fields = ["nombre_persona", "numero_alumno", "dni", "fecha_nacimiento", "direccion_texto", "referente_familiar",
@@ -411,16 +411,18 @@ function setupStatsToggle() {
 }
 
 function setupEditarSexo() {
-  const button = $("toggleEditarSexo");
-  if (!button) return;
+  const buttons = ["toggleEditarSexo", "toggleGeneroPanel"].map(id => $(id)).filter(Boolean);
+  if (!buttons.length) return;
   let habilitado = false;
   const aplicar = () => {
     document.body.classList.toggle("editar-sexo", habilitado);
-    button.textContent = "Género: " + (habilitado ? "ON" : "OFF");
-    button.classList.toggle("on", habilitado);
-    button.setAttribute("aria-pressed", String(habilitado));
+    for (const button of buttons) {
+      button.textContent = "Género: " + (habilitado ? "ON" : "OFF");
+      button.classList.toggle("on", habilitado);
+      button.setAttribute("aria-pressed", String(habilitado));
+    }
   };
-  button.addEventListener("click", () => { habilitado = !habilitado; aplicar(); });
+  for (const button of buttons) button.addEventListener("click", () => { habilitado = !habilitado; aplicar(); });
   aplicar();
 }
 
@@ -707,6 +709,7 @@ async function marcarSexo(p, valor) {
   try {
     await post("/api/sexo", { revision, id: p.persona_id, sexo: valor });
     await loadData(true);
+    if ($("panelGenero") && !$("panelGenero").hidden) renderGenero();
     status((p.nombre_persona || "El alumno") + " — sexo: " + etiqueta + ".");
   } catch (error) {
     status("No se pudo marcar el sexo: " + error.message);
@@ -826,6 +829,68 @@ $("emptyTrash").onclick = async () => {
     $("trashStatus").textContent = "No se pudo vaciar: " + error.message;
   }
 };
+
+const ETIQUETAS_SEXO = { "": "Sin marcar", M: "Mujer", V: "Varón", MT: "Mujer trans/travesti",
+  VT: "Varón trans/masculinidad trans", NB: "No binario", O: "Otra", ND: "No desea responder" };
+
+function renderGenero() {
+  const lista = $("generoLista"), resumen = $("generoResumen");
+  if (!lista) return;
+  const buscar = $("generoBuscar");
+  const terminos = normalizarBusqueda(buscar ? buscar.value : "").split(" ").filter(Boolean);
+  if ($("generoLimpiar")) $("generoLimpiar").hidden = !terminos.length;
+  const todos = features.filter(student);
+  const conteo = { "": 0, M: 0, V: 0, MT: 0, VT: 0, NB: 0, O: 0, ND: 0 };
+  const filas = [];
+  for (const f of todos) {
+    const p = f.properties;
+    const valor = String(p.sexo || "").toUpperCase();
+    conteo[valor in conteo ? valor : ""]++;
+    if (terminos.length) {
+      const texto = normalizarBusqueda([p.nombre_persona, p.dni, label(f), ETIQUETAS_SEXO[valor] || ""].join(" "));
+      if (!terminos.every(t => texto.includes(t))) continue;
+    }
+    filas.push(f);
+  }
+  if (resumen) resumen.textContent = todos.length + " alumnos · " +
+    ["", "M", "V", "MT", "VT", "NB", "O", "ND"].map(k => ETIQUETAS_SEXO[k] + " " + conteo[k]).join(" · ");
+  lista.textContent = "";
+  const fragmento = document.createDocumentFragment();
+  for (const f of filas) {
+    const p = f.properties;
+    const valor = String(p.sexo || "").toUpperCase();
+    const fila = document.createElement("div");
+    fila.className = "item-row genero-fila";
+    const item = document.createElement("div");
+    item.className = "item";
+    const nombre = document.createElement("strong");
+    nombre.textContent = p.nombre_persona || "Sin nombre";
+    const info = document.createElement("span");
+    info.textContent = (p.numero_alumno ? "N.º " + p.numero_alumno + " · " : "") + label(f) +
+      (p.dni ? " · DNI " + p.dni : "") + " · " + (ETIQUETAS_SEXO[valor] || "Sin marcar");
+    item.append(nombre, info);
+    const acciones = document.createElement("span");
+    acciones.className = "item-actions";
+    acciones.append(botonSexo(p, "V", "varón"), botonSexo(p, "M", "mujer"), selectSexoFila(p));
+    fila.append(item, acciones);
+    fragmento.appendChild(fila);
+  }
+  if (!filas.length) {
+    const vacio = document.createElement("p");
+    vacio.className = "hint";
+    vacio.textContent = "Ningún alumno coincide con la búsqueda.";
+    fragmento.appendChild(vacio);
+  }
+  lista.appendChild(fragmento);
+}
+
+function setupGeneroPanel() {
+  const buscar = $("generoBuscar");
+  if (buscar) buscar.addEventListener("input", renderGenero);
+  const limpiar = $("generoLimpiar");
+  if (limpiar) limpiar.addEventListener("click", () => { buscar.value = ""; renderGenero(); buscar.focus(); });
+  window.GeneroApp = { alMostrar: renderGenero };
+}
 
 function render() {
   const students = visibleStudents();
@@ -2271,6 +2336,7 @@ setupMoreMenu();
 setupCreditos();
 setupStatsToggle();
 setupEditarSexo();
+setupGeneroPanel();
 setupSplitter();
 setupViewToggle();
 loadBase();

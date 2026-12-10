@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=21">
+  <link rel="stylesheet" href="estilos.css?v=22">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
   <script src="version.js?v=4"></script>
@@ -22,7 +22,7 @@
     html, body { height: 100%; }
     body { display: flex; flex-direction: column; }
     main { flex: 1 1 auto; min-height: 0; }
-    #panelPadron, #panelRevision { flex: 1 1 auto; min-height: 0; }
+    #panelPadron, #panelRevision, #panelGenero { flex: 1 1 auto; min-height: 0; }
   </style>
 </head>
 <body>
@@ -32,6 +32,7 @@
       <nav class="panel-tabs" aria-label="Paneles" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="panel-tab active" data-panel="mapa">Mapa alumnos</button>
         <button type="button" class="panel-tab" data-panel="padron">Padrón</button>
+        <button type="button" class="panel-tab" data-panel="genero">Género</button>
         <button type="button" class="panel-tab" data-panel="revision">Revisión <span id="revisionBadge" class="revision-badge" hidden>0</span></button>
         <button type="button" class="panel-tab" data-panel="salidas">Salidas</button>
       </nav>
@@ -189,6 +190,23 @@
       </div>
     </div>
   </section>
+  <section id="panelGenero" hidden style="flex:1;min-height:0;display:none;overflow:auto">
+    <div class="genero-panel">
+      <div class="genero-cabecera">
+        <div>
+          <h2>Género de los alumnos</h2>
+          <p class="hint">Consultá el sexo registrado y corregilo. Encendé «Género» para marcar: cada cambio se guarda al instante en la ficha del alumno.</p>
+        </div>
+        <div class="genero-tools">
+          <button type="button" id="toggleGeneroPanel" class="toggle-genero" aria-pressed="false" title="Mostrar u ocultar las opciones de género">Género: OFF</button>
+          <input id="generoBuscar" type="search" placeholder="Buscar alumno, DNI o curso" aria-label="Buscar alumnos por género">
+          <button type="button" id="generoLimpiar" class="enlace" hidden>Quitar búsqueda</button>
+        </div>
+        <p id="generoResumen" class="genero-resumen" role="status" aria-live="polite"></p>
+      </div>
+      <div id="generoLista" class="genero-lista"></div>
+    </div>
+  </section>
   <section id="panelPadron" hidden style="flex:1;min-height:0;display:none">
     <iframe id="padronFrame" data-src="padron/index.html" title="Padrón EP 39" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>
   </section>
@@ -246,6 +264,7 @@
       var padron = document.getElementById('panelPadron');
       var salidas = document.getElementById('panelSalidas');
       var revisionPanel = document.getElementById('panelRevision');
+      var genero = document.getElementById('panelGenero');
       var actions = document.getElementById('mapActions');
       var footer = document.getElementById('status');
       function recargarPadron(){
@@ -261,11 +280,13 @@
         var isPadron = panel === 'padron';
         var isSalidas = panel === 'salidas';
         var isRevision = panel === 'revision';
-        var fueraDelMapa = isPadron || isSalidas || isRevision;
+        var isGenero = panel === 'genero';
+        var fueraDelMapa = isPadron || isSalidas || isRevision || isGenero;
         if(main) main.style.display = fueraDelMapa ? 'none' : '';
         if(padron){ padron.hidden = !isPadron; padron.style.display = isPadron ? 'flex' : 'none'; }
         if(salidas){ salidas.hidden = !isSalidas; salidas.style.display = isSalidas ? 'flex' : 'none'; }
         if(revisionPanel){ revisionPanel.hidden = !isRevision; revisionPanel.style.display = isRevision ? 'block' : 'none'; }
+        if(genero){ genero.hidden = !isGenero; genero.style.display = isGenero ? 'block' : 'none'; }
         if(actions) actions.style.display = fueraDelMapa ? 'none' : '';
         if(footer) footer.style.display = fueraDelMapa ? 'none' : '';
         tabs.forEach(function(t){
@@ -278,6 +299,8 @@
           if(window.SalidasApp && window.SalidasApp.alMostrar) window.SalidasApp.alMostrar();
         } else if(isRevision){
           if(window.RevisionApp && window.RevisionApp.alMostrar) window.RevisionApp.alMostrar();
+        } else if(isGenero){
+          if(window.GeneroApp && window.GeneroApp.alMostrar) window.GeneroApp.alMostrar();
         } else if(window.MapaApp && window.MapaApp.alMostrar){
           window.MapaApp.alMostrar();
         }
