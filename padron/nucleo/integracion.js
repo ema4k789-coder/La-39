@@ -105,6 +105,7 @@
     const alumnos = lectura.registros.map(registro => ({
       id: registro.id,
       personaId: registro.personaId || "",
+      sexo: String((crudos.get(registro.personaId) || {}).sexo || "").toUpperCase(),
       nombre: registro.nombre,
       dni: registro.dni,
       nacimiento: registro.nacimiento,
@@ -275,6 +276,24 @@
     }
   }
 
+
+  async function marcarSexo(personaId, valor) {
+    const conector = api();
+    if (!conector) throw new Error("No hay conexión con la base del mapa.");
+    const limpio = String(valor || "").toUpperCase();
+    const resultado = await conector.post("/api/sexo", {
+      revision,
+      id: String(personaId || ""),
+      sexo: limpio
+    });
+    revision = Number(resultado.revision) || revision;
+    const registro = base.get(String(personaId || ""));
+    if (registro) {
+      registro.raw = Object.assign({}, registro.raw, { sexo: limpio });
+    }
+    return resultado;
+  }
+
   function sincronizar(alumnos) {
     const tarea = cola.then(() => sincronizarAhora(alumnos));
     cola = tarea.catch(() => {});
@@ -293,5 +312,5 @@
     return lectura;
   }
 
-  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar };
+  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar, marcarSexo };
 })();

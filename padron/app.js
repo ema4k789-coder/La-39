@@ -21,6 +21,7 @@
   let indice = new Map();
   let filtros = filtrosIniciales();
   let vistaActual = "alumnos";
+  let editarSexoPadron = false;
   let alumnoEditando = null;
   let armadoEliminar = false;
   let temporizadorEliminar = null;
@@ -306,6 +307,44 @@
     return boton;
   }
 
+  function selectSexoFila(alumno) {
+    const select = crear("select", "sexo-fila");
+    select.setAttribute("aria-label", "Género de " + alumno.nombre);
+    OPCIONES_GENERO_STATS.forEach(([valor, etiqueta]) => {
+      const opcion = crear("option", null, etiqueta);
+      opcion.value = valor;
+      if (String(alumno.sexo || "").toUpperCase() === valor) opcion.selected = true;
+      select.appendChild(opcion);
+    });
+    select.addEventListener("change", () => marcarSexoFila(alumno, select));
+    return select;
+  }
+
+  async function marcarSexoFila(alumno, select) {
+    const valor = select.value;
+    select.disabled = true;
+    try {
+      if (!Integracion || !Integracion.disponible()) {
+        throw new Error("Sin conexión con la base del mapa.");
+      }
+      await Integracion.marcarSexo(alumno.personaId, valor);
+      alumno.sexo = valor;
+      guardarCambios();
+      aviso("Género guardado: " + alumno.nombre + (valor ? "" : " (sin marcar)"));
+      try {
+        if (window.parent && window.parent.MapaApp &&
+            typeof window.parent.MapaApp.refrescar === "function") {
+          window.parent.MapaApp.refrescar();
+        }
+      } catch (error) {}
+    } catch (error) {
+      aviso("No se pudo guardar el género: " + error.message, "error");
+      select.value = String(alumno.sexo || "").toUpperCase();
+    } finally {
+      select.disabled = false;
+    }
+  }
+
   function filaAlumno(alumno) {
     const item = crear("li", "fila-alumno");
     const boton = crear("button", "fila-boton");
@@ -339,7 +378,7 @@
     editar.dataset.id = alumno.id;
     eliminar.dataset.id = alumno.id;
     eliminar.dataset.nombre = alumno.nombre;
-    acciones.append(editar, eliminar);
+    acciones.append(selectSexoFila(alumno), editar, eliminar);
 
     item.append(boton, acciones);
     return item;
@@ -1803,6 +1842,16 @@
   }
 
   function configurarEventos() {
+    const toggleGenero = $("toggleGeneroPadron");
+    if (toggleGenero) {
+      toggleGenero.addEventListener("click", () => {
+        editarSexoPadron = !editarSexoPadron;
+        document.body.classList.toggle("editar-sexo", editarSexoPadron);
+        toggleGenero.textContent = "Género: " + (editarSexoPadron ? "ON" : "OFF");
+        toggleGenero.classList.toggle("on", editarSexoPadron);
+        toggleGenero.setAttribute("aria-pressed", String(editarSexoPadron));
+      });
+    }
     const pestanas = document.querySelector(".pestanas");
     pestanas.addEventListener("click", evento => {
       const boton = evento.target.closest("button[data-vista]");

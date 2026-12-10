@@ -1221,3 +1221,29 @@ dialog::backdrop {
 .fila-nombre{text-transform:uppercase}
 
 .filtros-stats-grilla{display:grid;gap:10px}.filtro-grupo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.filtro-titulo{font-size:12px;color:#333;min-width:72px}.filtro-op{display:inline-flex;align-items:center;gap:5px;margin:0;padding:5px 10px;border:1px solid #b9c6d3;border-radius:999px;background:#fff;font-size:12px;font-weight:400;cursor:pointer}.filtro-op input[type="checkbox"]{width:auto;margin:0;accent-color:#1f4e79}.filtro-resumen{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:#444}
+
+/* Género dentro de Padrón */
+.genero-fila { margin-top: 8px; }
+.toggle-genero {
+  padding: 8px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--tinta);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toggle-genero.on { background: #14532d; border-color: #14532d; color: #fff; }
+body:not(.editar-sexo) .sexo-fila { display: none; }
+body.editar-sexo .fila-accion { display: none; }
+.sexo-fila {
+  width: 78px;
+  max-width: 78px;
+  height: 30px;
+  padding: 0 2px;
+  border: 1px solid #d8cbb9;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 10px;
+}
