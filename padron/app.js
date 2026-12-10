@@ -291,7 +291,7 @@
         boton.textContent = "Ver todos";
       }
     }
-    renderResumen(lista.length);
+    renderResumen(lista);
   }
 
   const ICONO_EDITAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
@@ -384,7 +384,7 @@
     return item;
   }
 
-  function renderResumen(cantidad) {
+  function renderResumen(lista) {
     const total = datos.alumnos.length;
     const cursos = new Set(datos.alumnos.map(cursoClave)).size;
     const resumen = $("resumenResultados");
@@ -405,7 +405,23 @@
         clave === "dni" ? "DNI" : clave === "direccion" ? "dirección" : "nacimiento").join(" y "));
     }
     if (filtros.consulta) partes.push("“" + filtros.consulta + "”");
-    resumen.textContent = cantidad + " de " + total + " · " + partes.join(" · ");
+    if (filtros.grado) {
+      const porGenero = { V: 0, M: 0, otros: 0, sinGenero: [] };
+      lista.forEach(alumno => {
+        const sexo = String(alumno.sexo || "").toUpperCase();
+        if (sexo === "V") porGenero.V++;
+        else if (sexo === "M") porGenero.M++;
+        else if (sexo) porGenero.otros++;
+        else porGenero.sinGenero.push(alumno.nombre);
+      });
+      let textoGenero = "V " + porGenero.V + " · M " + porGenero.M;
+      if (porGenero.otros) textoGenero += " · Otros " + porGenero.otros;
+      if (porGenero.sinGenero.length) {
+        textoGenero += " · Sin marcar " + porGenero.sinGenero.length + ": " + porGenero.sinGenero.join(", ");
+      }
+      partes.push(textoGenero);
+    }
+    resumen.textContent = lista.length + " de " + total + " · " + partes.join(" · ");
   }
 
   function destacar(id) {
@@ -444,6 +460,20 @@
 
         const detalle = crear("p", "curso-detalle", conDni + " de " + alumnos.length + " con DNI · " + porcentaje + " %");
 
+        const varones = alumnos.filter(alumno => String(alumno.sexo || "").toUpperCase() === "V").length;
+        const mujeres = alumnos.filter(alumno => String(alumno.sexo || "").toUpperCase() === "M").length;
+        const otros = alumnos.filter(alumno => {
+          const sexo = String(alumno.sexo || "").toUpperCase();
+          return sexo && sexo !== "V" && sexo !== "M";
+        }).length;
+        const sinGenero = alumnos.filter(alumno => !String(alumno.sexo || "").trim());
+        let textoGenero = "V " + varones + " · M " + mujeres;
+        if (otros) textoGenero += " · Otros " + otros;
+        if (sinGenero.length) {
+          textoGenero += " · Sin marcar " + sinGenero.length + ": " + sinGenero.map(alumno => alumno.nombre).join(", ");
+        }
+        const detalleGenero = crear("p", "curso-detalle", textoGenero);
+
         const acciones = crear("div", "curso-acciones");
         acciones.append(
           botonAccion("ver", "Ver"),
@@ -451,7 +481,7 @@
           botonAccion("exportar", "Exportar")
         );
 
-        tarjeta.append(fila, barra, detalle, acciones);
+        tarjeta.append(fila, barra, detalleGenero, detalle, acciones);
         fragmento.appendChild(tarjeta);
       });
     });
