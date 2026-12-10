@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f2ec">
   <title>Padrón · Escuela Primaria 39</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8440a'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3E39%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="estilos.css?v=7">
+  <link rel="stylesheet" href="estilos.css?v=8">
   <link rel="stylesheet" href="../estilos-acceso.css?v=1">
 </head>
 <body>
@@ -119,9 +119,9 @@
           </div>
           <div class="tarjetas-stats" id="tarjetasStats"></div>
           <div class="panel-stats">
-            <h3>Ficha por grado</h3>
+            <h3>Ficha por curso</h3>
             <div class="grilla-grados" id="tarjetasGrado"></div>
-            <p class="aclaracion">Cada grado muestra sus divisiones y cuántos alumnos tienen cada dato. Una ficha completa tiene DNI, nacimiento, dirección, teléfono y responsable.</p>
+            <p class="aclaracion">Cada curso (grado y división) muestra sus alumnos, el turno y cuántos tienen cada dato. Una ficha completa tiene DNI, nacimiento, dirección, teléfono y responsable.</p>
           </div>
           <div class="panel-stats">
             <h3>Alumnos por división</h3>
@@ -472,7 +472,7 @@
         "nucleo/excel.js?v=2",
         "nucleo/actualizacion.js?v=2",
         "nucleo/integracion.js",
-        "app.js?v=11"
+        "app.js?v=12"
       ];
       for (var i = 0; i < lista.length; i++) {
         await new Promise(function(resolver, rechazar) {
