@@ -605,11 +605,6 @@
       detalle: Object.keys(otrosPorTipo).map(codigo => codigo + " " + otrosPorTipo[codigo]).join(" · ")
     });
     if (conteo.sin) datosTarjetas.push({ rotulo: "Sin marcar", valor: conteo.sin, detalle: "Género pendiente" });
-    datosTarjetas.push(
-      { rotulo: "Ficha completa", valor: T.formatearPorcentaje(cuentas.completos, total), detalle: cuentas.completos + " de " + total },
-      { rotulo: "Con DNI", valor: T.formatearPorcentaje(cuentas.dni, total), detalle: "Faltan " + (total - cuentas.dni) },
-      { rotulo: "Con dirección", valor: T.formatearPorcentaje(cuentas.direccion, total), detalle: "Faltan " + (total - cuentas.direccion) }
-    );
     datosTarjetas.forEach(dato => {
       const tarjeta = crear("div", "tarjeta-stat");
       tarjeta.appendChild(crear("span", "rotulo", dato.rotulo));
