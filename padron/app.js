@@ -525,7 +525,7 @@
 
     const mapaSexos = sexosDelMapa() || {};
     const sexoDeAlumno = alumno => {
-      const info = mapaSexos[String(alumno.persona_id)];
+      const info = mapaSexos[String(alumno.personaId)];
       const valor = info && info.sexo ? info.sexo : String(alumno.sexo || "");
       return valor.toUpperCase();
     };
@@ -595,7 +595,7 @@
     contenedor.textContent = "";
     const mapaSexos = sexosDelMapa() || {};
     const sexoDe = alumno => {
-      const info = mapaSexos[String(alumno.persona_id)];
+      const info = mapaSexos[String(alumno.personaId)];
       const valor = info && info.sexo ? info.sexo : String(alumno.sexo || "");
       return valor.toUpperCase();
     };
