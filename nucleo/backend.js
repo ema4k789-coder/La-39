@@ -781,7 +781,7 @@
       async sexo(payload) {
         payload = payload || {};
         const valor = String(payload.sexo || "").trim().toUpperCase();
-        if (valor !== "" && valor !== "V" && valor !== "M") throw new Error("El sexo indicado no es válido.");
+        if (valor !== "" && !["V", "M", "MT", "VT", "NB", "O", "ND"].includes(valor)) throw new Error("El sexo indicado no es válido.");
         const estado = await cargarEstado();
         await comprobarRevision(payload.revision, estado.revision);
         const identifier = String(payload.id || "");

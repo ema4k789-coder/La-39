@@ -57,7 +57,7 @@
     <section class="sidebar">
       <div class="summary" id="summary">Cargando base...</div>
       <section class="grade-stats" aria-label="Estadísticas por grado">
-        <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
+        <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleEditarSexo" class="stats-toggle" aria-pressed="false">Editar género: OFF</button><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
         <div class="stats-scroll" id="statsScroll">
           <table>
             <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th><th title="Marcar varones o mujeres en todo el grado">Sexo</th></tr></thead>
@@ -122,7 +122,7 @@
         <label>Nombre y apellido<input name="nombre_persona" required></label>
         <div class="row"><label>Número de alumno<input name="numero_alumno" inputmode="numeric"></label><label>Grado<select name="grado" required></select></label></div>
         <label class="check-field"><input name="permanencia" type="checkbox"> Permanece en el mismo grado (no promueve)</label>
-        <div class="row"><label>Sexo<select name="sexo"><option value="">Sin marcar</option><option value="V">Varón</option><option value="M">Mujer</option></select></label></div>
+        <div class="row"><label>Sexo<select name="sexo"><option value="">Sin marcar</option><option value="M">Mujer</option><option value="MT">Mujer trans/travesti</option><option value="V">Varón</option><option value="VT">Varón trans/masculinidad trans</option><option value="NB">No binario</option><option value="O">Otra</option><option value="ND">No desea responder</option></select></label></div>
         <div class="grade-move" id="gradeMove"><button type="button" id="moveGrade" disabled>Trasladar al grado seleccionado</button><span id="moveGradeHelp" class="hint">Seleccioná un alumno guardado para trasladarlo.</span></div>
         <div class="row"><label>Fecha de nacimiento<input name="fecha_nacimiento" placeholder="dd/mm/aaaa"></label><label>DNI<input name="dni" inputmode="numeric"></label></div>
         <p id="duplicateDni" class="hint" role="status" hidden></p>
