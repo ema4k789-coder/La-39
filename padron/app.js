@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 (function() {
   const T = window.TextoPadron;
   const Almacen = window.AlmacenPadron;
@@ -429,16 +429,99 @@
     return boton;
   }
 
+  const statsFiltros = { grado: new Set(), division: new Set(), turno: new Set(), permanencia: new Set(), sexo: new Set() };
+  const OPCIONES_GENERO_STATS = [["", "Sin marcar"], ["M", "Mujer"], ["MT", "Mujer trans/travesti"],
+    ["V", "Varón"], ["VT", "Varón trans/masculinidad trans"], ["NB", "No binario"],
+    ["O", "Otra"], ["ND", "No desea responder"]];
+
+  function turnoDe(alumno) {
+    const division = String(alumno.division || "").toUpperCase();
+    return division === "A" || division === "B" ? "TM" : division === "C" || division === "D" ? "TT" : "";
+  }
+
+  function sexosDelMapa() {
+    try {
+      const padre = window.parent;
+      if (padre && padre !== window && padre.MapaApp && typeof padre.MapaApp.sexos === "function") {
+        return padre.MapaApp.sexos() || {};
+      }
+    } catch (error) {}
+    return null;
+  }
+
+  function hayFiltrosStats() {
+    return Object.keys(statsFiltros).some(clave => statsFiltros[clave].size > 0);
+  }
+
+  function alumnoPasaStats(alumno, mapa) {
+    const regla = (grupo, valor) => !statsFiltros[grupo].size || statsFiltros[grupo].has(valor);
+    if (!regla("grado", String(alumno.grado))) return false;
+    if (!regla("division", String(alumno.division || "").toUpperCase())) return false;
+    if (!regla("turno", turnoDe(alumno))) return false;
+    const info = mapa && alumno.personaId ? mapa[String(alumno.personaId)] : null;
+    const sexo = String((info && info.sexo) || alumno.sexo || "").toUpperCase();
+    const permanece = info ? !!info.permanencia : !!alumno.permanencia;
+    if (!regla("sexo", sexo)) return false;
+    if (!regla("permanencia", permanece ? "si" : "no")) return false;
+    return true;
+  }
+
+  function alumnosEstadisticas() {
+    const mapa = sexosDelMapa();
+    return datos.alumnos.filter(alumno => alumnoPasaStats(alumno, mapa));
+  }
+
+  function construirFiltrosStats() {
+    const contenedor = $("filtrosStats");
+    if (!contenedor || contenedor.children.length) return;
+    const grupos = [
+      ["grado", "Grado", GRADOS.map(grado => [grado, grado + "°"])],
+      ["division", "Sección", DIVISIONES.map(division => [division, division])],
+      ["turno", "Turno", [["TM", "Mañana (TM)"], ["TT", "Tarde (TT)"]]],
+      ["permanencia", "Permanece", [["si", "Sí"], ["no", "No"]]],
+      ["sexo", "Género", OPCIONES_GENERO_STATS]
+    ];
+    contenedor.textContent = "";
+    grupos.forEach(([clave, titulo, opciones]) => {
+      const grupo = crear("div", "filtro-grupo");
+      grupo.appendChild(crear("strong", "filtro-titulo", titulo));
+      opciones.forEach(([valor, etiqueta]) => {
+        const envoltorio = crear("label", "filtro-op");
+        const control = document.createElement("input");
+        control.type = "checkbox";
+        control.value = valor;
+        control.addEventListener("change", () => {
+          if (control.checked) statsFiltros[clave].add(valor);
+          else statsFiltros[clave].delete(valor);
+          renderEstadisticas();
+        });
+        envoltorio.append(control, document.createTextNode(" " + etiqueta));
+        grupo.appendChild(envoltorio);
+      });
+      contenedor.appendChild(grupo);
+    });
+    const limpiar = $("statsFiltroLimpiar");
+    if (limpiar) limpiar.addEventListener("click", () => {
+      Object.keys(statsFiltros).forEach(clave => statsFiltros[clave].clear());
+      contenedor.querySelectorAll('input[type="checkbox"]').forEach(control => { control.checked = false; });
+      renderEstadisticas();
+    });
+  }
+
   function renderEstadisticas() {
-    const total = datos.alumnos.length;
+    const lista = alumnosEstadisticas();
+    const total = lista.length;
+    if ($("statsFiltroResumen")) $("statsFiltroResumen").textContent =
+      "Mostrando " + total + " de " + datos.alumnos.length + " alumnos" +
+      (hayFiltrosStats() ? "" : " · sin filtros");
     const cuentas = { dni: 0, nacimiento: 0, direccion: 0, telefono: 0, responsable: 0, completos: 0 };
-    datos.alumnos.forEach(alumno => {
+    lista.forEach(alumno => {
       CLAVES_COMPLETAS.forEach(clave => {
         if (alumno[clave]) cuentas[clave]++;
       });
       if (CLAVES_COMPLETAS.every(clave => alumno[clave])) cuentas.completos++;
     });
-    const cursos = new Set(datos.alumnos.map(cursoClave)).size;
+    const cursos = new Set(lista.map(cursoClave)).size;
 
     const tarjetas = $("tarjetasStats");
     tarjetas.textContent = "";
@@ -455,21 +538,22 @@
       tarjetas.appendChild(tarjeta);
     });
 
-    renderTarjetasGrado();
+    renderTarjetasGrado(lista);
 
     renderBarras($("barrasDivision"), DIVISIONES.map(division => ({
       clave: division,
       etiqueta: division,
-      cantidad: datos.alumnos.filter(alumno => String(alumno.division).toUpperCase() === division).length
+      cantidad: lista.filter(alumno => String(alumno.division).toUpperCase() === division).length
     })));
 
   }
 
-  function renderTarjetasGrado() {
+  function renderTarjetasGrado(lista) {
+    if (!Array.isArray(lista)) lista = datos.alumnos;
     const contenedor = $("tarjetasGrado");
     contenedor.textContent = "";
     GRADOS.forEach(grado => {
-      const alumnos = datos.alumnos.filter(alumno => String(alumno.grado) === grado);
+      const alumnos = lista.filter(alumno => String(alumno.grado) === grado);
       const total = alumnos.length;
       const completos = alumnos.filter(alumno => CLAVES_COMPLETAS.every(clave => alumno[clave])).length;
       const tarjeta = crear("article", "tarjeta-grado");
@@ -1992,6 +2076,7 @@
     window.PadronApp = { recargarDesdeMapa };
     configurarEventos();
     reconstruirIndice();
+    construirFiltrosStats();
     actualizarAnio();
     sincronizarFiltros();
     mostrarVista(vistaDesdeHash(), false);

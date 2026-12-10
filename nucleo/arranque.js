@@ -36,7 +36,7 @@
         location.href = ruta;
       }
     };
-    await cargar("app.js?v=21");
+    await cargar("app.js?v=22");
   }
 
   function leerBase64(blob) {
@@ -180,7 +180,7 @@
         }
       }
     };
-    await cargar("app.js?v=21");
+    await cargar("app.js?v=22");
     await cargar("salidas.js?v=2");
     await cargar("revision.js?v=3");
   }

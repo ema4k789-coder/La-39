@@ -280,7 +280,16 @@ async function alMostrarMapa() {
 window.MapaApp = {
   alMostrar: alMostrarMapa,
   encuadrar: () => encuadrarPuntos(false),
-  refrescar: () => loadData(true)
+  refrescar: () => loadData(true),
+  sexos: () => {
+    const mapa = {};
+    for (const f of features) {
+      const p = f.properties || {};
+      if (p.persona_id == null) continue;
+      mapa[String(p.persona_id)] = { sexo: String(p.sexo || "").toUpperCase(), permanencia: p.permanencia === true };
+    }
+    return mapa;
+  }
 };
 
 function updateYearLabel() {

@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --fondo: #f6f2ec;
   --superficie: #fffdfa;
   --superficie-2: #fbf7f2;
@@ -1219,3 +1219,5 @@ dialog::backdrop {
 }
 #campoNombre{text-transform:uppercase}
 .fila-nombre{text-transform:uppercase}
+
+.filtros-stats-grilla{display:grid;gap:10px}.filtro-grupo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.filtro-titulo{font-size:12px;color:#333;min-width:72px}.filtro-op{display:inline-flex;align-items:center;gap:5px;margin:0;padding:5px 10px;border:1px solid #b9c6d3;border-radius:999px;background:#fff;font-size:12px;font-weight:400;cursor:pointer}.filtro-op input[type="checkbox"]{width:auto;margin:0;accent-color:#1f4e79}.filtro-resumen{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:#444}
