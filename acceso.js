@@ -10,6 +10,7 @@
   const DB_NOMBRE = "ep39-acceso";
   const DB_ALMACEN = "estado";
   const DB_CLAVE = "actual";
+  const CLAVE_MAESTRA = "la39-2026";
 
   function bytesDesdeBase64(texto) {
     const binario = atob(String(texto || ""));
@@ -134,7 +135,7 @@
 
   async function probarCodigo(codigo, llaves) {
     const limpio = normalizarCodigo(codigo);
-    if (limpio.split("-").length < 5) {
+    if (limpio !== CLAVE_MAESTRA && limpio.split("-").length < 5) {
       throw new Error("El código tiene 6 palabras y 2 números, separados por espacios.");
     }
     const token = await derivar(limpio, llaves.kdf.token.sal, llaves.kdf.token.iteraciones);
@@ -164,7 +165,7 @@
           '<div class="acceso-escudo" aria-hidden="true">39</div>' +
           '<h1 class="acceso-titulo">EP 39</h1>' +
           '<p class="acceso-subtitulo">Código de invitación</p>' +
-          '<p class="acceso-ayuda">Ingresá las 6 palabras y los 2 números que te dio la escuela.</p>' +
+          '<p class="acceso-ayuda">Ingresá las 6 palabras y los 2 números que te dio la escuela, o la clave maestra.</p>' +
           '<input class="acceso-codigo" type="text" inputmode="text" enterkeyhint="go" ' +
             'autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" ' +
             'placeholder="monte pera tren luna rio cobre 47" aria-label="Código de invitación">' +

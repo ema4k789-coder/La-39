@@ -84,8 +84,8 @@
 
   async function arrancarLocal() {
     aviso("Abriendo la app offline...");
-    await cargar("llaves.js?v=3");
-    await cargar("acceso.js?v=2");
+    await cargar("llaves.js?v=4");
+    await cargar("acceso.js?v=3");
     await window.AccesoApp.preparar();
     await cargar("datos-calles.js");
     await cargar("vendor/xlsx.full.min.js");
