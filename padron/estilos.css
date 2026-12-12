@@ -1247,3 +1247,5 @@ body.editar-sexo .fila-accion { display: none; }
   background: #fff;
   font-size: 10px;
 }
+
+.fila-familia{display:block;font-size:11px;color:#3d4f61;margin-top:2px}

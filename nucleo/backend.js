@@ -803,6 +803,42 @@
         return { cantidad: objetivos.length, revision };
       },
 
+      async familiar(payload) {
+        payload = payload || {};
+        const accion = String(payload.accion || "agregar").toLowerCase();
+        const tipo = String(payload.tipo || "").toLowerCase();
+        const genero = String(payload.genero || "").toUpperCase();
+        const identifier = String(payload.id || "");
+        const familiarId = String(payload.familiarId || "");
+        if (accion !== "agregar" && accion !== "quitar") throw new Error("La acción indicada no es válida.");
+        if (accion === "agregar" && (!["hermano", "primo", "tio"].includes(tipo) || !["M", "F"].includes(genero))) {
+          throw new Error("Elegí un parentesco válido.");
+        }
+        if (!identifier || !familiarId || identifier === familiarId) {
+          throw new Error("Elegí otro alumno del padrón para vincular.");
+        }
+        const estado = await cargarEstado();
+        await comprobarRevision(payload.revision, estado.revision);
+        const propsDe = personaId => {
+          const feature = estado.datos.features.find(item => Alumnos.student(item) &&
+            String((item.properties || {}).persona_id || "") === personaId);
+          return feature ? feature.properties : null;
+        };
+        const alumno = propsDe(identifier), familiar = propsDe(familiarId);
+        if (!alumno || !familiar) throw new Error("No se encontró el alumno o el familiar en la base.");
+        for (const props of [alumno, familiar]) if (!Array.isArray(props.familiares)) props.familiares = [];
+        const sinVinculo = (lista, otroId) => lista.filter(item => !item || String(item.id || "") !== otroId);
+        alumno.familiares = sinVinculo(alumno.familiares, familiarId);
+        familiar.familiares = sinVinculo(familiar.familiares, identifier);
+        if (accion === "agregar") {
+          alumno.familiares.push({ id: familiarId, tipo: tipo, genero: genero });
+          familiar.familiares.push({ id: identifier,
+            tipo: { hermano: "hermano", primo: "primo", tio: "sobrino" }[tipo] });
+        }
+        const revision = await almacen.guardar(estado.revision, estado.datos);
+        return { revision };
+      },
+
       async salidas() {
         const estado = await cargarEstado();
         return { revision: estado.revision,

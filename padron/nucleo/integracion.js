@@ -106,6 +106,7 @@
       id: registro.id,
       personaId: registro.personaId || "",
       sexo: String((crudos.get(registro.personaId) || {}).sexo || "").toUpperCase(),
+      familiares: Array.isArray((crudos.get(registro.personaId) || {}).familiares) ? (crudos.get(registro.personaId) || {}).familiares : [],
       nombre: registro.nombre,
       dni: registro.dni,
       nacimiento: registro.nacimiento,

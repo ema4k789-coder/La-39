@@ -36,7 +36,7 @@
         location.href = ruta;
       }
     };
-    await cargar("app.js?v=23");
+    await cargar("app.js?v=24");
   }
 
   function leerBase64(blob) {
@@ -141,6 +141,7 @@
       "/api/papelera/restaurar": body => backend.restaurarAlumno(body),
       "/api/papelera/vaciar": body => backend.vaciarPapelera(body),
       "/api/sexo": body => backend.sexo(body),
+      "/api/familiar": body => backend.familiar(body),
       "/api/datos-actualizacion": body => backend.importarActualizacion(body),
       "/api/salidas": body => body && body.accion === "eliminar"
         ? backend.eliminarSalida(body) : backend.guardarSalida(body)
@@ -180,7 +181,7 @@
         }
       }
     };
-    await cargar("app.js?v=23");
+    await cargar("app.js?v=24");
     await cargar("salidas.js?v=2");
     await cargar("revision.js?v=3");
   }

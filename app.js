@@ -710,6 +710,158 @@ function botonSexo(p, valor, etiqueta) {
   return boton;
 }
 
+// Familiares dentro de la escuela: el vínculo se guarda en los dos alumnos.
+let familiaAbiertaId = "";
+const FAMILIA_BASE = { hermano: "Hermano", primo: "Primo", tio: "Tío", sobrino: "Sobrino" };
+
+function generoFamiliar(sexo) {
+  const valor = String(sexo || "").toUpperCase();
+  if (valor === "M" || valor === "MT") return "F";
+  if (valor === "V" || valor === "VT") return "M";
+  return "";
+}
+
+function etiquetaFamiliar(vinculo, otro) {
+  const base = FAMILIA_BASE[(vinculo && vinculo.tipo) || ""] || "Familiar";
+  const genero = (vinculo && vinculo.genero) || generoFamiliar(otro && otro.sexo);
+  if (!genero) return base + "/a";
+  return genero === "F" ? base.slice(0, -1) + "a" : base;
+}
+
+function buscarAlumnosFamilia(p, consulta) {
+  const palabras = normalizarBusqueda(consulta).split(" ").filter(Boolean);
+  if (!palabras.length) return [];
+  return features.filter(feature => {
+    const q = feature.properties || {};
+    if (!student(feature) || q.persona_id === p.persona_id || !q.nombre_persona) return false;
+    const texto = normalizarBusqueda([q.nombre_persona, q.dni, q.numero_alumno].join(" "));
+    return palabras.every(palabra => texto.includes(palabra));
+  }).slice(0, 8);
+}
+
+function renderResultadosFamilia(p, consulta) {
+  const lista = $("familiaResultados");
+  if (!lista) return;
+  lista.textContent = "";
+  if (!String(consulta || "").trim()) { lista.hidden = true; return; }
+  const encontrados = buscarAlumnosFamilia(p, consulta);
+  if (!encontrados.length) {
+    const vacio = document.createElement("li");
+    vacio.className = "familia-vacio";
+    vacio.textContent = "Sin coincidencias en el padrón.";
+    lista.appendChild(vacio);
+    lista.hidden = false;
+    return;
+  }
+  encontrados.forEach(feature => {
+    const q = feature.properties;
+    const item = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "familia-resultado";
+    boton.textContent = (q.nombre_persona || "") + " · " + (q.dni || "sin DNI") + " · " + gradeLabel(gradeOf(q));
+    boton.addEventListener("click", evento => {
+      evento.preventDefault();
+      evento.stopPropagation();
+      const partes = $("familiaParentesco").value.split(":");
+      vincularFamiliar(p, q, partes[0], partes[1]);
+    });
+    item.appendChild(boton);
+    lista.appendChild(item);
+  });
+  lista.hidden = false;
+}
+
+function renderFamilia(p) {
+  const lista = $("familiaVinculos");
+  if (!lista) return;
+  const abierto = familiaAbiertaId === p.persona_id;
+  lista.textContent = "";
+  (Array.isArray(p.familiares) ? p.familiares : []).forEach(vinculo => {
+    const otro = features.find(feature => feature.properties && feature.properties.persona_id === vinculo.id);
+    if (!otro) return;
+    const item = document.createElement("li");
+    item.className = "familia-item";
+    const texto = document.createElement("span");
+    texto.textContent = (otro.properties.nombre_persona || "Alumno") + " — " + etiquetaFamiliar(vinculo, otro.properties);
+    item.appendChild(texto);
+    if (abierto) {
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.className = "familia-quitar";
+      quitar.textContent = "Quitar";
+      quitar.addEventListener("click", evento => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        quitarFamiliar(p, otro.properties);
+      });
+      item.appendChild(quitar);
+    }
+    lista.appendChild(item);
+  });
+  $("familiaEditor").hidden = !abierto;
+  const boton = $("familiaToggle");
+  boton.textContent = abierto ? "Familiares: ON" : "Familiares: OFF";
+  boton.classList.toggle("on", abierto);
+  boton.setAttribute("aria-pressed", abierto ? "true" : "false");
+  if (!abierto) { $("familiaBuscar").value = ""; renderResultadosFamilia(p, ""); }
+}
+
+async function vincularFamiliar(p, otro, tipo, genero) {
+  if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
+  formSaving = true;
+  status("Guardando familiar...");
+  try {
+    await post("/api/familiar", { revision, id: p.persona_id, familiarId: otro.persona_id,
+      tipo: tipo, genero: genero, accion: "agregar" });
+    familiaAbiertaId = p.persona_id;
+    await loadData(true);
+    const actual = selectedFeature();
+    if (actual) renderFamilia(actual.properties);
+    status((otro.nombre_persona || "El familiar") + " quedó vinculado. El vínculo aparece también en su ficha.");
+  } catch (error) {
+    status("No se pudo vincular: " + error.message);
+  } finally {
+    formSaving = false;
+  }
+}
+
+async function quitarFamiliar(p, otro) {
+  if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
+  formSaving = true;
+  status("Quitando vínculo...");
+  try {
+    await post("/api/familiar", { revision, id: p.persona_id, familiarId: otro.persona_id, accion: "quitar" });
+    familiaAbiertaId = p.persona_id;
+    await loadData(true);
+    const actual = selectedFeature();
+    if (actual) renderFamilia(actual.properties);
+    status("Vínculo con " + (otro.nombre_persona || "el familiar") + " quitado. También se quitó de su ficha.");
+  } catch (error) {
+    status("No se pudo quitar: " + error.message);
+  } finally {
+    formSaving = false;
+  }
+}
+
+if ($("familiaToggle")) {
+  $("familiaToggle").addEventListener("click", evento => {
+    evento.preventDefault();
+    const feature = selectedFeature();
+    if (!feature) return;
+    familiaAbiertaId = familiaAbiertaId === feature.properties.persona_id ? "" : feature.properties.persona_id;
+    renderFamilia(feature.properties);
+    if (familiaAbiertaId) $("familiaBuscar").focus();
+  });
+  $("familiaBuscar").addEventListener("input", () => {
+    const feature = selectedFeature();
+    if (feature) renderResultadosFamilia(feature.properties, $("familiaBuscar").value);
+  });
+  $("familiaBuscar").addEventListener("keydown", evento => {
+    if (evento.key === "Enter") evento.preventDefault();
+  });
+}
+
 async function marcarSexo(p, valor) {
   if (formSaving || locationSaving) { status("Esperá a que termine el guardado."); return; }
   if (!document.body.classList.contains("editar-sexo")) { status("Encendé \u00abGénero\u00bb para cambiar la marca."); return; }
@@ -953,6 +1105,8 @@ function selectStudent(id) {
   $("detailStatus").textContent = p.ubicacion_referencia || (coords ? "Ubicación guardada" : "Sin ubicación");
   pendingPoint = null; dirty = false; fichaDirty = false; setPicking(false); clearPreview();
   $("locationHelp").textContent = "Para cambiar la ubicación, elegí un punto en el mapa o ingresá latitud y longitud.";
+  if (familiaAbiertaId && familiaAbiertaId !== p.persona_id) familiaAbiertaId = "";
+  renderFamilia(p);
   interpretAddress(); render();
   if (coords) map.setView([coords[1], coords[0]], Math.max(map.getZoom(), 15));
   updateMoveGrade();

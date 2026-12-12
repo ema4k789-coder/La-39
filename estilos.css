@@ -343,3 +343,18 @@ input:focus,select:focus,textarea:focus{border-color:#1c1206;outline-color:#1c12
 
 body.editar-sexo .item-action{display:none}
 .genero-panel{padding:14px;display:grid;gap:10px;max-width:900px;margin:0 auto;width:100%}.genero-cabecera{display:grid;gap:8px}.genero-cabecera h2{font-size:17px;margin:0}.genero-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.genero-tools input{flex:1;min-width:180px}.genero-resumen{font-size:12px;color:#4a4a4a;margin:0;line-height:1.5}.genero-lista{display:grid;gap:6px}.genero-fila .item{background:#fff;border:1px solid #a3a3a3;border-radius:7px;cursor:default}
+/* Familiares dentro de la escuela */
+.familia-bloque{margin:10px 0 14px;padding:10px 12px;border:1px solid #c9d4df;border-radius:10px;background:#f8fafc}
+.familia-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;color:#22303c}
+.familia-toggle{font-size:12px;padding:3px 9px;border:1px solid #b9c6d3;border-radius:999px;background:#fff;color:#22303c;cursor:pointer;touch-action:manipulation}
+.familia-toggle.on{background:#14532d;border-color:#14532d;color:#fff}
+.familia-editor{margin-top:8px}
+.familia-controles{display:flex;gap:6px;flex-wrap:wrap}
+.familia-controles select{flex:0 0 auto}
+.familia-controles input{flex:1 1 180px;min-width:0}
+.familia-resultados{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.familia-resultado{width:100%;text-align:left;padding:6px 8px;border:1px solid #c9d4df;border-radius:7px;background:#fff;font-size:12px;cursor:pointer}
+.familia-vacio{margin:0;padding:4px 2px;font-size:12px;color:#4b5b6b}
+.familia-vinculos{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.familia-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#22303c}
+.familia-quitar{font-size:11px;padding:2px 7px;border:1px solid #c9d4df;border-radius:6px;background:#fff;color:#8a2c2c;cursor:pointer}

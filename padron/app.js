@@ -345,6 +345,18 @@
     }
   }
 
+  const FAMILIA_BASE = { hermano: "Hermano", primo: "Primo", tio: "Tío", sobrino: "Sobrino" };
+  function etiquetaFamiliarPadron(vinculo, sexo) {
+    const base = FAMILIA_BASE[(vinculo && vinculo.tipo) || ""] || "Familiar";
+    let genero = (vinculo && vinculo.genero) || "";
+    if (!genero) {
+      const valor = String(sexo || "").toUpperCase();
+      genero = valor === "M" || valor === "MT" ? "F" : valor === "V" || valor === "VT" ? "M" : "";
+    }
+    if (!genero) return base + "/a";
+    return genero === "F" ? base.slice(0, -1) + "a" : base;
+  }
+
   function filaAlumno(alumno) {
     const item = crear("li", "fila-alumno");
     const boton = crear("button", "fila-boton");
@@ -365,6 +377,11 @@
     if (alumno.direccion) direccion.title = alumno.direccion;
     meta.append(dni, crear("span", "separador", "·"), direccion);
     caja.appendChild(meta);
+    const familiares = (alumno.familiares || []).map(vinculo => {
+      const otro = datos.alumnos.find(item => item.personaId === vinculo.id);
+      return otro ? otro.nombre + " (" + etiquetaFamiliarPadron(vinculo, otro.sexo) + ")" : "";
+    }).filter(Boolean);
+    if (familiares.length) caja.appendChild(crear("span", "fila-familia", "Familiar: " + familiares.join(" · ")));
 
     const curso = crear("span", "curso-pill", T.etiquetaCurso(alumno.grado, alumno.division));
     const chevron = crear("span", "chevron", "›");
