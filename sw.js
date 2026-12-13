@@ -6,9 +6,12 @@
 // la caché publicada al cambiar la base y la sección Revisión.
 importScripts("./version.js?v=6");
 
-const CACHE = "ep39-" + self.VERSION_APP + "-r23";
+const CACHE = "ep39-" + self.VERSION_APP + "-r24";
 const ARCHIVOS = [
   "./index.html",
+  "./tema-plastilina.css",
+  "./clay/clay-grain.jpg",
+  "./clay/kraft-paper.jpg",
   "./estilos.css",
   "./estilos-ios.css",
   "./estilos-acceso.css",
@@ -46,6 +49,7 @@ const ARCHIVOS = [
   "./vendor/xlsx.full.min.js",
   "./padron/index.html",
   "./padron/estilos.css",
+  "./padron/tema-plastilina.css",
   "./padron/app.js",
   "./padron/nucleo/actualizacion.js",
   "./padron/nucleo/almacen.js",

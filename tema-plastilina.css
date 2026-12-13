@@ -1,0 +1,426 @@
+/* Tema plastilina (prueba) para mapa y fichas.
+   Reusa las recetas y texturas de ClayKit (grano de plastilina + papel kraft). */
+:root {
+  --cl-font: "Segoe UI", "Trebuchet MS", ui-rounded, system-ui, sans-serif;
+  --cl-ink: #26190c;
+  --cl-soft: #4c3a24;
+  --cl-line: #b5986e;
+  --cl-edge: #96794f;
+  --cl-cream: #f4ead6;
+  --cl-paper: #f1e5cd;
+  --cl-alto: #b09870;
+  --cl-grain: url("clay/clay-grain.jpg");
+  --cl-kraft: url("clay/kraft-paper.jpg");
+  --cl-terra: #b0522f;
+  --cl-terra-hi: #d98663;
+  --cl-terra-lo: #6e2d13;
+  --cl-oliva: #5e6b31;
+  --cl-oliva-lo: #3b441f;
+  --cl-pizarra: #4a5f75;
+  --cl-pizarra-lo: #2d4054;
+  --cl-mostaza: #d2a24c;
+  --cl-mostaza-lo: #8f6620;
+  --cl-mostaza-ink: #3a2609;
+}
+
+/* Fondo tipo papel kraft */
+body {
+  font-family: var(--cl-font);
+  color: var(--cl-ink);
+  background-color: #d2bc97;
+  background-image: var(--cl-kraft), var(--cl-grain);
+  background-size: 420px 420px, 320px 320px;
+  background-blend-mode: overlay, soft-light;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 248, 235, .35), transparent 55%),
+    radial-gradient(140% 100% at 50% 108%, rgba(58, 38, 16, .20), transparent 60%);
+}
+header, main, footer { position: relative; z-index: 1; }
+
+/* Cabecera de plastilina pizarra */
+header {
+  margin: 14px 14px 0;
+  padding: 12px 18px;
+  border-radius: 26px;
+  background-color: var(--cl-pizarra);
+  background-image: var(--cl-grain);
+  background-size: 260px 260px;
+  background-blend-mode: multiply;
+  border: 0;
+  color: #f5f8fb;
+  box-shadow:
+    0 6px 0 var(--cl-pizarra-lo),
+    0 22px 30px -16px rgba(47, 30, 12, .55),
+    inset 0 2px 1px rgba(255, 255, 255, .35),
+    inset 0 -7px 10px rgba(0, 0, 0, .18);
+}
+header h1 { font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 2px rgba(16, 24, 36, .45); }
+header p { color: #eaf1f7; }
+header .version-app { background: rgba(255, 255, 255, .2); color: #fff; border-radius: 999px; padding: 1px 9px; }
+
+/* Pestañas de plastilina */
+.panel-tab {
+  background-color: var(--cl-cream) !important;
+  background-image: var(--cl-grain) !important;
+  background-size: 220px 220px !important;
+  background-blend-mode: multiply !important;
+  color: #3a2814 !important;
+  border: 1px solid #b2996f !important;
+  border-radius: 999px !important;
+  padding: 8px 15px !important;
+  font-family: var(--cl-font);
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .5), 0 3px 0 var(--cl-alto) !important;
+  transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+}
+.panel-tab:hover { filter: brightness(1.04); transform: translateY(-1px); }
+.panel-tab.active {
+  background-color: var(--cl-terra) !important;
+  color: #fff6e9 !important;
+  text-shadow: 0 1px 2px rgba(40, 22, 8, .3);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .35), 0 4px 0 var(--cl-terra-lo) !important;
+}
+header .salir {
+  background-color: var(--cl-cream);
+  background-image: var(--cl-grain);
+  background-size: 240px 240px;
+  background-blend-mode: multiply;
+  color: var(--cl-ink);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, .5), 0 4px 0 var(--cl-alto);
+}
+.panel-tab:active { transform: translateY(2px); box-shadow: inset 0 3px 5px rgba(30, 16, 6, .25), 0 1px 0 var(--cl-alto); }
+
+/* Controles de cabecera */
+header .top-actions button, header .top-actions a,
+header .more-panel button, header .more-panel a,
+header #salirApp, header .header-tabs button:not(.panel-tab) {
+  background-color: var(--cl-cream) !important;
+  background-image: var(--cl-grain) !important;
+  background-size: 240px 240px !important;
+  background-blend-mode: multiply !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: var(--cl-ink) !important;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 8px 13px;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, .55),
+    inset 0 -4px 6px -3px rgba(38, 20, 8, .25),
+    0 4px 0 var(--cl-alto) !important;
+  transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+}
+header .top-actions button:hover, header .top-actions a:hover,
+header .more-panel button:hover, header .more-panel a:hover,
+header #salirApp:hover { filter: brightness(1.04); }
+header .top-actions button:active, header .top-actions a:active,
+header .more-panel button:active, header .more-panel a:active,
+header #salirApp:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 6px rgba(30, 16, 6, .3), 0 1px 0 var(--cl-alto) !important;
+}
+header .top-actions .primary, header #openImport {
+  background-color: var(--cl-terra) !important;
+  color: #fff6e9 !important;
+  text-shadow: 0 1px 2px rgba(40, 22, 8, .3);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, .35),
+    inset 0 -6px 8px -4px rgba(38, 20, 8, .3),
+    0 5px 0 var(--cl-terra-lo) !important;
+}
+header .more-panel {
+  background: var(--cl-cream) !important;
+  background-image: var(--cl-kraft) !important;
+  background-size: 420px 420px !important;
+  border: 2px solid var(--cl-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 6px 0 var(--cl-alto), 0 24px 34px -18px rgba(47, 30, 12, .55) !important;
+  color: var(--cl-ink) !important;
+}
+
+/* Paneles con marco de plastilina y cuerpo de papel */
+main { gap: 18px; padding: 16px; background: transparent; }
+.sidebar, .detail {
+  --marco: var(--cl-oliva);
+  --marco-lo: var(--cl-oliva-lo);
+  border: 8px solid var(--marco);
+  border-radius: 26px;
+  background-color: var(--cl-cream);
+  background-image: var(--cl-kraft), var(--cl-grain);
+  background-size: 360px 360px, 300px 300px;
+  background-blend-mode: multiply, soft-light;
+  background-clip: padding-box;
+  padding: 14px;
+  box-shadow:
+    0 7px 0 var(--marco-lo),
+    0 0 0 1px rgba(52, 37, 18, .32),
+    0 24px 34px -20px rgba(47, 30, 12, .55),
+    inset 0 2px 1px rgba(255, 255, 255, .5);
+}
+.sidebar { border-color: var(--cl-terra); --marco-lo: var(--cl-terra-lo); }
+.detail { border-color: var(--cl-terra); --marco-lo: var(--cl-terra-lo); }
+.workspace {
+  border: 8px solid var(--cl-pizarra);
+  border-radius: 26px;
+  background-color: var(--cl-cream);
+  background-image: var(--cl-kraft), var(--cl-grain);
+  background-size: 360px 360px, 300px 300px;
+  background-blend-mode: multiply, soft-light;
+  background-clip: padding-box;
+  overflow: hidden;
+  box-shadow:
+    0 7px 0 var(--cl-pizarra-lo),
+    0 0 0 1px rgba(34, 44, 58, .35),
+    0 24px 34px -20px rgba(47, 30, 12, .55),
+    inset 0 2px 1px rgba(255, 255, 255, .5);
+}
+.summary { color: var(--cl-ink); font-size: 15px; font-weight: 800; border-left: 4px solid var(--cl-terra); padding-left: 10px; }
+
+/* Barra del mapa */
+.map-header {
+  background: rgba(244, 234, 214, .96);
+  border-bottom: 2px solid var(--cl-edge);
+  color: var(--cl-ink);
+  padding: 10px 12px;
+  gap: 8px;
+}
+.map-header strong { color: #22150a; }
+.map-header button { padding: 7px 12px; font-size: 13.5px; }
+.base-toggle { color: var(--cl-soft); font-size: 12.5px; }
+#map { margin: 8px; border: 0; border-radius: 16px; overflow: hidden; box-shadow: inset 0 4px 10px rgba(50, 32, 15, .3); }
+.notice {
+  background: rgba(244, 234, 214, .96);
+  border-top: 2px solid var(--cl-edge);
+  color: var(--cl-soft);
+  padding: 9px 12px;
+}
+footer { background: rgba(244, 234, 214, .92); border-top: 2px solid var(--cl-terra); color: var(--cl-soft); }
+
+/* Botones de plastilina */
+button, .top-actions a {
+  border: 0;
+  border-radius: 16px;
+  background-color: var(--cl-cream);
+  background-image: var(--cl-grain);
+  background-size: 240px 240px;
+  background-blend-mode: multiply;
+  color: var(--cl-ink);
+  font-family: var(--cl-font);
+  font-weight: 800;
+  font-size: 14.5px;
+  letter-spacing: .01em;
+  line-height: 1.15;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
+  padding: 9px 14px;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, .5),
+    inset 0 -5px 7px -4px rgba(38, 20, 8, .25),
+    0 4px 0 var(--cl-alto),
+    0 9px 12px -8px rgba(48, 30, 12, .45);
+  transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+}
+button:hover:not(:disabled), .top-actions a:hover { filter: brightness(1.04) saturate(1.02); }
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 7px rgba(30, 16, 6, .3), 0 1px 0 var(--cl-alto);
+}
+.primary {
+  background-color: var(--cl-terra);
+  background-image: var(--cl-grain);
+  background-size: 240px 240px;
+  background-blend-mode: multiply;
+  color: #fff6e9;
+  text-shadow: 0 1px 2px rgba(40, 22, 8, .3);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, .35),
+    inset 0 -7px 9px -4px rgba(38, 20, 8, .3),
+    0 5px 0 var(--cl-terra-lo),
+    0 12px 16px -10px rgba(48, 30, 12, .5);
+}
+.primary:hover:not(:disabled) { filter: brightness(1.06); }
+.primary:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: inset 0 3px 7px rgba(30, 16, 6, .35), 0 1px 0 var(--cl-terra-lo);
+}
+#newStudent {
+  background-color: var(--cl-terra);
+  background-image: var(--cl-grain);
+  background-size: 240px 240px;
+  background-blend-mode: multiply;
+  color: #fff6e9;
+  text-shadow: 0 1px 2px rgba(40, 22, 8, .3);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, .35),
+    inset 0 -7px 9px -4px rgba(38, 20, 8, .3),
+    0 5px 0 var(--cl-terra-lo),
+    0 12px 16px -10px rgba(48, 30, 12, .5);
+}
+
+/* Campos tipo hueco de plastilina */
+input, select, textarea {
+  min-height: 42px;
+  border: 2px solid var(--cl-edge);
+  border-radius: 14px;
+  background: #f8f0df;
+  color: var(--cl-ink);
+  font-family: var(--cl-font);
+  box-shadow: inset 0 3px 6px rgba(61, 42, 22, .14), inset 0 0 0 1px rgba(150, 121, 79, .18);
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--cl-terra);
+  outline: 3px solid rgba(176, 82, 47, .32);
+  outline-offset: 1px;
+  box-shadow: inset 0 3px 6px rgba(61, 42, 22, .12);
+}
+label { color: var(--cl-soft); font-size: 12.5px; font-weight: 700; }
+.hint, .detail-header p { color: var(--cl-soft); }
+.detail h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: #8f3f22; }
+
+/* Filas de alumnos: tarjetas blandas */
+#list { gap: 9px; }
+#list .item {
+  background-color: var(--cl-cream);
+  background-image: var(--cl-grain);
+  background-size: 260px 260px;
+  background-blend-mode: soft-light;
+  border: 1.5px solid #c3aa80;
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, .55),
+    inset 0 -4px 6px rgba(0, 0, 0, .07),
+    0 3px 0 var(--cl-alto),
+    0 8px 12px -9px rgba(48, 30, 12, .45);
+  transition: transform .1s ease, box-shadow .1s ease, filter .15s ease;
+}
+#list .item strong { font-size: 14.5px; font-weight: 800; color: #150d04; }
+#list .item > span { color: #231608; font-weight: 600; }
+#list .item:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, .55),
+    inset 0 -4px 6px rgba(0, 0, 0, .07),
+    0 5px 0 var(--cl-alto),
+    0 18px 22px -14px rgba(48, 30, 12, .5);
+}
+#list .item.selected {
+  background-color: #f9dfc9;
+  border-color: var(--cl-terra);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, .5),
+    inset 0 0 0 3px rgba(124, 53, 25, .55),
+    0 3px 0 var(--cl-terra-lo);
+}
+.item-action {
+  border-radius: 13px;
+  background-color: var(--cl-cream);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .5),
+    0 3px 0 var(--cl-alto),
+    0 6px 8px -6px rgba(48, 30, 12, .4);
+}
+.item-action:hover { transform: translateY(-1px); }
+.item-action:active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(30, 16, 6, .28), 0 1px 0 var(--cl-alto); }
+
+/* Estadísticas por grado como bandeja */
+.grade-stats {
+  border: 2px solid var(--cl-edge);
+  border-radius: 18px;
+  background: var(--cl-paper);
+  box-shadow: inset 0 3px 7px rgba(61, 42, 22, .12);
+  overflow: hidden;
+}
+.grade-stats-head { background: #efd4c2; color: var(--cl-ink); border-bottom: 1px solid var(--cl-edge); }
+.grade-stats-head strong { color: #8f3f22; }
+.grade-stats-head span { color: var(--cl-soft); }
+.stats-toggle { padding: 3px 10px; border-radius: 10px; font-size: 11px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), 0 2px 0 var(--cl-alto); }
+.stats-scroll thead th { background: #eed7c5; color: #6b3a22; border-bottom: 1px solid var(--cl-edge); }
+.stats-scroll tbody tr:nth-child(even) { background: #f4ead6; }
+.stats-scroll tbody tr.active { background: #f3d9c4; }
+
+/* Avisos, toasts, modales */
+.empty-state { border: 2px dashed var(--cl-edge); background: var(--cl-cream); border-radius: 16px; color: var(--cl-soft); }
+.duplicate-warning { background: var(--cl-cream); border: 2px solid var(--cl-edge); border-radius: 16px; }
+.filtro-salida { background: #ead9b8; border-bottom: 2px solid var(--cl-edge); }
+.panel-salidas { background: transparent; }
+.toast {
+  background: var(--cl-cream) !important;
+  color: var(--cl-ink) !important;
+  border-left: 6px solid var(--cl-terra);
+  border-radius: 16px;
+  font-weight: 600;
+  box-shadow: 0 5px 0 var(--cl-alto), 0 16px 22px -12px rgba(48, 30, 12, .5);
+}
+dialog { border: 2px solid var(--cl-edge); border-radius: 24px; background: var(--cl-cream); box-shadow: 0 8px 0 var(--cl-alto), 0 34px 60px -20px rgba(47, 30, 12, .6); }
+dialog::backdrop { background: rgba(40, 26, 14, .5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+#studentDialog .dialog-head { background: var(--cl-cream); border-bottom: 2px solid var(--cl-line); }
+.splitter { background: var(--cl-cream); border-color: var(--cl-line); }
+.splitter-grip { background: #9b8568; box-shadow: 0 -7px 0 #9b8568, 0 7px 0 #9b8568; }
+
+/* Controles del mapa */
+.leaflet-control-zoom { border: 0 !important; box-shadow: none !important; margin: 12px !important; }
+.leaflet-control-zoom a {
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 36px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--cl-cream) !important;
+  color: var(--cl-ink) !important;
+  font-size: 19px !important;
+  font-weight: 800;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), 0 3px 0 var(--cl-alto) !important;
+}
+.leaflet-control-zoom a:first-child { margin-bottom: 4px; }
+.leaflet-control-attribution { background: rgba(244, 234, 214, .9) !important; border-radius: 8px; padding: 1px 8px; color: var(--cl-soft); }
+
+/* Scrollbars color arena */
+.sidebar::-webkit-scrollbar, .detail::-webkit-scrollbar, #list::-webkit-scrollbar { width: 10px; }
+.sidebar::-webkit-scrollbar-thumb, .detail::-webkit-scrollbar-thumb, #list::-webkit-scrollbar-thumb {
+  background: rgba(122, 96, 64, .35);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+/* Selección en el mapa: anillo de plastilina */
+.pin-pulso { pointer-events: none; }
+.pin-pulso::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(176, 82, 47, .9);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), 0 3px 0 rgba(124, 53, 25, .35);
+  animation: pulsoAnillo 1.6s ease-out infinite;
+}
+@keyframes pulsoAnillo {
+  0% { transform: scale(.55); opacity: .95; }
+  70% { transform: scale(1.25); opacity: 0; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+@media (max-width: 1100px) {
+  main { gap: 14px; padding: 12px; }
+}
+@media (max-width: 650px) {
+  header { margin: 8px 8px 0; border-radius: 20px; }
+  main { gap: 11px; padding: 9px; }
+  .sidebar, .workspace, .detail { border-width: 7px; border-radius: 20px; }
+  .panel-tab { padding: 7px 12px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-pulso::after { animation: none; opacity: 0; }
+  button, .panel-tab, #list .item { transition: none; }
+}
