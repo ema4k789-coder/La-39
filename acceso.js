@@ -156,6 +156,8 @@
     return { clave: new Uint8Array(clave), etiqueta };
   }
 
+  let recordarClave = false;
+
   function pedirCodigo(llaves, mensajeInicial) {
     return new Promise(resolver => {
       const capa = document.createElement("div");
@@ -171,7 +173,7 @@
             'placeholder="monte pera tren luna rio cobre 47" aria-label="Código de invitación">' +
           '<p class="acceso-error" role="alert"></p>' +
           '<button class="acceso-entrar" type="submit">Entrar</button>' +
-          '<p class="acceso-nota">Se pide una sola vez en este teléfono. Después abre sin internet.</p>' +
+          '<p class="acceso-nota">' + (recordarClave ? 'Se pide una sola vez en este teléfono. Después abre sin internet.' : 'Por seguridad, se pide cada vez que abrís el sitio.') + '</p>' +
         '</form>';
       document.body.appendChild(capa);
       document.documentElement.classList.add("acceso-bloqueado");
@@ -195,7 +197,7 @@
         try {
           const abierto = await probarCodigo(campo.value, llaves);
           const archivos = await descifrarTodo(abierto.clave, llaves);
-          await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
+          if (recordarClave) await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
             clave: abierto.clave.buffer.slice(0), archivos: archivos });
           aplicar(archivos);
           cargarMarcos();
@@ -232,7 +234,10 @@
       if (!window.crypto || !crypto.subtle || !window.indexedDB) {
         throw new Error("Este navegador no permite abrir la app cifrada. Probá con Safari actualizado.");
       }
-      const guardado = await leerEstado();
+      const instalada = window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      recordarClave = instalada;
+      const guardado = instalada ? await leerEstado() : (await borrarEstado(), null);
       let archivos = null;
       if (guardado && guardado.generacion === llaves.generacion && guardado.clave) {
         if (guardado.datosId === llaves.datosId && guardado.archivos) {
@@ -240,7 +245,7 @@
         } else {
           try {
             archivos = await descifrarTodo(new Uint8Array(guardado.clave), llaves);
-            await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
+            if (recordarClave) await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
               clave: guardado.clave, archivos: archivos });
           } catch (error) {
             archivos = null;
