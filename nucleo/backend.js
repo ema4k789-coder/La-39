@@ -313,20 +313,46 @@
   }
 
   function crearBackend(opciones) {
-    const almacen = opciones.almacen;
+    const almacenReal = opciones.almacen;
     const datosCalles = opciones.datosCalles;
     const buscarCalles = opciones.buscarCalles;
     const excel = opciones.excel;
     let indiceCalles = null;
+    let estadoCache = null;
+    const normalizados = new WeakSet();
+    const almacen = {
+      async cargar() {
+        if (!estadoCache) {
+          try {
+            estadoCache = await almacenReal.cargar();
+          } catch (error) {
+            estadoCache = null;
+            throw error;
+          }
+        }
+        return estadoCache;
+      },
+      async guardar(...args) {
+        try {
+          return await almacenReal.guardar(...args);
+        } finally {
+          estadoCache = null;
+        }
+      },
+      respaldar(...args) {
+        return almacenReal.respaldar(...args);
+      }
+    };
 
     async function cargarEstado() {
       const estado = await almacen.cargar();
-      if (estado && estado.datos && Array.isArray(estado.datos.features)) {
+      if (estado && estado.datos && Array.isArray(estado.datos.features) && !normalizados.has(estado)) {
         for (const feature of estado.datos.features) {
           const props = feature.properties || {};
           if (props.nombre_persona) props.nombre_persona = Alumnos.upperName(props.nombre_persona);
         }
         estado.datos.features.sort(Alumnos.compareBySurname);
+        normalizados.add(estado);
       }
       return estado;
     }

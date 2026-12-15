@@ -23,6 +23,7 @@
   let vistaActual = "alumnos";
   let editarSexoPadron = false;
   let alumnoEditando = null;
+  let fichaAbiertaId = null;
   let armadoEliminar = false;
   let temporizadorEliminar = null;
   let filaArmada = null;
@@ -980,6 +981,7 @@
   function abrirFicha(id) {
     const alumno = id ? datos.alumnos.find(item => item.id === id) : null;
     alumnoEditando = alumno || null;
+    fichaAbiertaId = alumno ? alumno.id : null;
     $("formAlumno").reset();
     $("avisoDuplicado").classList.add("oculto");
     $("avisoDuplicado").textContent = "";
@@ -2023,6 +2025,9 @@
     $("dialogoAlumno").addEventListener("close", () => {
       alumnoEditando = null;
       resetEliminar();
+      const visto = fichaAbiertaId;
+      fichaAbiertaId = null;
+      if (visto) destacar(visto);
     });
     configurarCierreDeFondo($("dialogoAlumno"), cerrarFicha);
 
@@ -2218,11 +2223,106 @@
     });
   }
 
+  function configurarHojasMoviles() {
+    const altoMaximo = () => Math.round(window.innerHeight * 0.94);
+    const altoCierre = () => Math.max(130, Math.round(window.innerHeight * 0.2));
+    $$("dialog.hoja-dialogo").forEach(dialogo => {
+      if (dialogo.dataset.hojaMovil === "1") return;
+      dialogo.dataset.hojaMovil = "1";
+      const manija = crear("button", "hoja-manija");
+      manija.type = "button";
+      manija.setAttribute("aria-label", "Mover la hoja hacia arriba o hacia abajo");
+      manija.title = "Arrastra para mover la hoja";
+      manija.appendChild(crear("span"));
+      dialogo.insertBefore(manija, dialogo.firstChild);
+      const cabecera = dialogo.querySelector(".dialogo-cabecera");
+      const cerrar = cabecera ? cabecera.querySelector(".boton-icono") : null;
+      let frente = null;
+      if (cabecera && cerrar) {
+        frente = crear("button", "hoja-al-frente");
+        frente.type = "button";
+        frente.setAttribute("aria-pressed", "false");
+        frente.setAttribute("aria-label", "Traer al frente");
+        frente.title = "Traer lo que estas viendo al frente";
+        const flecha = crear("span", null, "\u2191");
+        flecha.setAttribute("aria-hidden", "true");
+        frente.append(flecha, " Al frente");
+        const grupo = crear("div", "dialogo-cabecera-acciones");
+        cerrar.replaceWith(grupo);
+        grupo.append(frente, cerrar);
+        frente.addEventListener("click", () => {
+          const abierta = parseFloat(dialogo.style.height || "0") >= window.innerHeight * 0.85;
+          dialogo.classList.add("hoja-animando");
+          if (abierta) {
+            dialogo.style.height = "";
+            frente.setAttribute("aria-pressed", "false");
+          } else {
+            dialogo.style.height = altoMaximo() + "px";
+            frente.setAttribute("aria-pressed", "true");
+          }
+          const cuerpo = dialogo.querySelector(".dialogo-cuerpo");
+          if (cuerpo) cuerpo.scrollTop = 0;
+          setTimeout(() => dialogo.classList.remove("hoja-animando"), 220);
+        });
+      }
+      let arrastre = null;
+      manija.addEventListener("pointerdown", evento => {
+        if (evento.button > 0) return;
+        evento.preventDefault();
+        try { manija.setPointerCapture(evento.pointerId); } catch (error) {}
+        manija.classList.add("arrastrando");
+        dialogo.classList.remove("hoja-animando");
+        arrastre = { id: evento.pointerId, inicioY: evento.clientY,
+          altoInicial: dialogo.getBoundingClientRect().height, ultimoY: evento.clientY };
+      });
+      manija.addEventListener("pointermove", evento => {
+        if (!arrastre || evento.pointerId !== arrastre.id) return;
+        arrastre.ultimoY = evento.clientY;
+        const alto = arrastre.altoInicial + (arrastre.inicioY - evento.clientY);
+        const limitado = Math.min(altoMaximo(), Math.max(120, alto));
+        dialogo.style.height = Math.round(limitado) + "px";
+        if (frente) frente.setAttribute("aria-pressed", limitado >= window.innerHeight * 0.85 ? "true" : "false");
+      });
+      const soltar = evento => {
+        if (!arrastre || evento.pointerId !== arrastre.id) return;
+        const datosArrastre = arrastre;
+        arrastre = null;
+        manija.classList.remove("arrastrando");
+        const alto = dialogo.getBoundingClientRect().height;
+        const tiroAbajo = datosArrastre.ultimoY - datosArrastre.inicioY > 50;
+        if (alto <= altoCierre() && tiroAbajo) {
+          if (dialogo.open) dialogo.close();
+          dialogo.style.height = "";
+        }
+      };
+      manija.addEventListener("pointerup", soltar);
+      manija.addEventListener("pointercancel", soltar);
+      manija.addEventListener("keydown", evento => {
+        if (evento.key === "Enter") {
+          evento.preventDefault();
+          if (frente) frente.click();
+          return;
+        }
+        if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
+        evento.preventDefault();
+        const paso = evento.key === "ArrowUp" ? 80 : -80;
+        const alto = dialogo.getBoundingClientRect().height + paso;
+        dialogo.style.height = Math.round(Math.min(altoMaximo(), Math.max(altoCierre(), alto))) + "px";
+      });
+      dialogo.addEventListener("close", () => {
+        dialogo.style.height = "";
+        dialogo.classList.remove("hoja-animando");
+        if (frente) frente.setAttribute("aria-pressed", "false");
+      });
+    });
+  }
+
   function iniciar() {
     etiquetasPadron = cargarEtiquetas();
     if (Integracion) Integracion.conectar(aplicarMapa);
     window.PadronApp = { recargarDesdeMapa };
     configurarEventos();
+    configurarHojasMoviles();
     reconstruirIndice();
     construirFiltrosStats();
     actualizarAnio();

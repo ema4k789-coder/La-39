@@ -509,6 +509,69 @@ function enfocarPunto(feature) {
 // Separador opciones/mapa de la vista de teléfono: arrastrarlo reparte el alto entre ambos.
 let priorizarMapa = () => {};
 
+function setupFichaMovil() {
+  const dialog = $("studentDialog"), manija = $("studentSheetHandle"), frente = $("studentDialogFront");
+  if (!dialog || !manija || !frente) return;
+  const altoMaximo = () => Math.round(window.innerHeight * 0.94);
+  const altoCierre = () => Math.max(130, Math.round(window.innerHeight * 0.2));
+  frente.addEventListener("click", () => {
+    const abierta = parseFloat(dialog.style.height || "0") >= window.innerHeight * 0.85;
+    dialog.classList.add("ficha-animando");
+    if (abierta) {
+      dialog.style.height = "";
+      frente.setAttribute("aria-pressed", "false");
+    } else {
+      dialog.style.height = altoMaximo() + "px";
+      frente.setAttribute("aria-pressed", "true");
+    }
+    dialog.scrollTop = 0;
+    setTimeout(() => dialog.classList.remove("ficha-animando"), 220);
+  });
+  let arrastre = null;
+  manija.addEventListener("pointerdown", evento => {
+    if (!esTelefono() || evento.button > 0) return;
+    evento.preventDefault();
+    try { manija.setPointerCapture(evento.pointerId); } catch (error) {}
+    manija.classList.add("arrastrando");
+    dialog.classList.remove("ficha-animando");
+    arrastre = { id: evento.pointerId, inicioY: evento.clientY,
+      altoInicial: dialog.getBoundingClientRect().height, ultimoY: evento.clientY };
+  });
+  manija.addEventListener("pointermove", evento => {
+    if (!arrastre || evento.pointerId !== arrastre.id) return;
+    arrastre.ultimoY = evento.clientY;
+    const alto = arrastre.altoInicial + (arrastre.inicioY - evento.clientY);
+    const limitado = Math.min(altoMaximo(), Math.max(120, alto));
+    dialog.style.height = Math.round(limitado) + "px";
+    frente.setAttribute("aria-pressed", limitado >= window.innerHeight * 0.85 ? "true" : "false");
+  });
+  const soltar = evento => {
+    if (!arrastre || evento.pointerId !== arrastre.id) return;
+    const datosArrastre = arrastre;
+    arrastre = null;
+    manija.classList.remove("arrastrando");
+    const alto = dialog.getBoundingClientRect().height;
+    const tiroAbajo = datosArrastre.ultimoY - datosArrastre.inicioY > 50;
+    if (alto <= altoCierre() && tiroAbajo) closeStudentDialog();
+    else if (alto <= altoCierre()) dialog.style.height = "";
+  };
+  manija.addEventListener("pointerup", soltar);
+  manija.addEventListener("pointercancel", soltar);
+  manija.addEventListener("keydown", evento => {
+    if (evento.key === "Enter") { evento.preventDefault(); frente.click(); return; }
+    if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
+    evento.preventDefault();
+    const paso = evento.key === "ArrowUp" ? 80 : -80;
+    const alto = dialog.getBoundingClientRect().height + paso;
+    dialog.style.height = Math.round(Math.min(altoMaximo(), Math.max(altoCierre(), alto))) + "px";
+  });
+  dialog.addEventListener("close", () => {
+    dialog.style.height = "";
+    dialog.classList.remove("ficha-animando");
+    frente.setAttribute("aria-pressed", "false");
+  });
+}
+
 function setupSplitter() {
   const splitter = $("splitter"), main = document.querySelector("main"),
     sidebar = document.querySelector(".sidebar"), workspace = document.querySelector(".workspace");
@@ -2440,6 +2503,7 @@ setupCreditos();
 setupStatsToggle();
 setupEditarSexo();
 setupSplitter();
+setupFichaMovil();
 setupViewToggle();
 loadBase();
 loadStreets();

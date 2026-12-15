@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=24">
+  <link rel="stylesheet" href="estilos.css?v=26">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
   <script src="version.js?v=4"></script>
@@ -309,8 +309,8 @@
     <p class="creditos-pie">Tocá para cerrar</p>
   </dialog>
   <dialog id="studentDialog" aria-label="Ficha del alumno">
-    <div class="sheet-handle" aria-hidden="true"></div>
-    <div class="dialog-head"><strong>Datos del alumno</strong><button id="closeStudentDialog" type="button" aria-label="Cerrar ficha">✕</button></div>
+    <button type="button" id="studentSheetHandle" class="sheet-handle" aria-label="Mover la ficha hacia arriba o hacia abajo" title="Arrastra para mover la ficha"><span aria-hidden="true"></span></button>
+    <div class="dialog-head"><strong>Datos del alumno</strong><button id="studentDialogFront" type="button" class="ficha-al-frente" aria-pressed="false" aria-label="Traer la ficha al frente" title="Traer lo que estas viendo al frente">↑ Al frente</button><button id="closeStudentDialog" type="button" aria-label="Cerrar ficha">✕</button></div>
     <div id="studentDialogContent"></div>
     <p id="studentDialogStatus" role="status" aria-live="polite"></p>
   </dialog>
