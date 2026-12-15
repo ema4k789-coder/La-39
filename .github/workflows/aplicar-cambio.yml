@@ -1,0 +1,30 @@
+name: Aplicar cambio EP39
+on:
+  push:
+    paths:
+      - "cambios/pendientes/*.json"
+permissions:
+  contents: write
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Aplicar y cifrar
+        env:
+          EP39_CLAVES: ${{ secrets.EP39_CLAVES }}
+        run: node scripts/aplicar-cambio.mjs
+      - name: Guardar cambios
+        run: |
+          git config user.name "EP39 Edicion"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sin cambios para guardar"
+          else
+            git commit -m "Sitio: aplicar cambio desde Edicion"
+            git push
+          fi
