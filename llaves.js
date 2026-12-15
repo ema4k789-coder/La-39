@@ -3,7 +3,7 @@
 window.LLAVES_EP39 = {
   "version": 1,
   "generacion": "20261126-6178",
-  "datosId": "f3717c54cc36ce4a",
+  "datosId": "1bbc814579c43a8a",
   "kdf": {
     "token": {
       "iteraciones": 210000,
@@ -16,7 +16,7 @@ window.LLAVES_EP39 = {
   "archivos": {
     "datos-iniciales": {
       "ruta": "datos-cifrados/datos-iniciales.bin",
-      "iv": "CBRNiGjTDwSASNJm",
+      "iv": "BRYyWVckLSwFYuGi",
       "global": "DATOS_INICIALES"
     },
     "padron-inicial": {
