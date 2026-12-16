@@ -42,7 +42,8 @@ body::before {
     radial-gradient(120% 80% at 50% 0%, rgba(255, 248, 235, .35), transparent 55%),
     radial-gradient(140% 100% at 50% 108%, rgba(58, 38, 16, .20), transparent 60%);
 }
-header, main, footer { position: relative; z-index: 1; }
+header { position: relative; z-index: 50; }
+main, footer { position: relative; z-index: 1; }
 
 /* Cabecera de plastilina pizarra */
 header {
