@@ -9,6 +9,11 @@
   const CAMPOS = ["nombre", "dni", "nacimiento", "direccion", "telefono", "responsable",
     "nacionalidad", "actividad", "observaciones"];
 
+  function calificacionesDe(origen) {
+    return origen && origen.calificaciones && typeof origen.calificaciones === "object" && !Array.isArray(origen.calificaciones)
+      ? JSON.parse(JSON.stringify(origen.calificaciones)) : {};
+  }
+
   let base = new Map();
   let baseLista = false;
   let ultimaLista = new Set();
@@ -100,7 +105,8 @@
     lectura.registros.forEach(registro => {
       if (!registro.personaId) return;
       indice.set(registro.personaId, Object.assign({}, registro,
-        { raw: crudos.get(registro.personaId) || {} }));
+        { calificaciones: calificacionesDe(crudos.get(registro.personaId) || {}),
+          raw: crudos.get(registro.personaId) || {} }));
     });
     const alumnos = lectura.registros.map(registro => ({
       id: registro.id,
@@ -118,6 +124,7 @@
       nacionalidad: registro.nacionalidad,
       actividad: registro.actividad,
       observaciones: registro.observaciones,
+      calificaciones: calificacionesDe(crudos.get(registro.personaId) || {}),
       modificado: ""
     }));
     return { alumnos, indice, lectura };
@@ -147,6 +154,7 @@
 
   function iguales(alumno, original) {
     if (String(alumno.grado) !== String(original.grado)) return false;
+    if (JSON.stringify(alumno.calificaciones || {}) !== JSON.stringify(original.calificaciones || {})) return false;
     if (String(alumno.division || "").toUpperCase() !==
         String(original.division || "").toUpperCase()) return false;
     return CAMPOS.every(campo => String(alumno[campo] || "") === String(original[campo] || ""));
@@ -173,7 +181,9 @@
       responsable_nacionalidad: elegir("nacionalidad", "responsable_nacionalidad", alumno.nacionalidad),
       responsable_actividad: elegir("actividad", "responsable_actividad", alumno.actividad),
       telefono_contacto_familia: elegir("telefono", "telefono_contacto_familia", alumno.telefono),
-      observaciones: elegir("observaciones", "observaciones", alumno.observaciones)
+      observaciones: elegir("observaciones", "observaciones", alumno.observaciones),
+      calificaciones: alumno.calificaciones && typeof alumno.calificaciones === "object" ?
+        JSON.parse(JSON.stringify(alumno.calificaciones)) : calificacionesDe(crudo)
     };
   }
 
@@ -192,6 +202,7 @@
       nacionalidad: alumno.nacionalidad || "",
       actividad: alumno.actividad || "",
       observaciones: alumno.observaciones || "",
+      calificaciones: calificacionesDe(alumno),
       raw: enviado || {}
     };
   }

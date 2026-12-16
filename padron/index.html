@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f6f2ec">
   <title>Padrón · Escuela Primaria 39</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8440a'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3E39%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="estilos.css?v=15">
+  <link rel="stylesheet" href="estilos.css?v=16">
   <link rel="stylesheet" href="../estilos-acceso.css?v=1">
-<link rel="stylesheet" href="tema-plastilina.css?v=10">
+<link rel="stylesheet" href="tema-plastilina.css?v=11">
 </head>
 <body>
   <div class="app">
@@ -296,6 +296,7 @@
           <label class="campo">Actividad del responsable
             <input id="campoActividad" type="text" maxlength="70" autocomplete="off">
           </label>
+          <div class="campo ancho bloque-calificaciones" id="calificacionesAlumno"></div>
           <label class="campo ancho">Observaciones
             <textarea id="campoObservaciones" rows="3" maxlength="500"></textarea>
           </label>
@@ -477,10 +478,11 @@
         "vendor/xlsx.full.min.js",
         "nucleo/texto.js?v=2",
         "nucleo/almacen.js",
-        "nucleo/excel.js?v=2",
+        "nucleo/calificaciones.js?v=1",
+        "nucleo/excel.js?v=3",
         "nucleo/actualizacion.js?v=2",
-        "nucleo/integracion.js?v=2",
-        "app.js?v=21"
+        "nucleo/integracion.js?v=3",
+        "app.js?v=22"
       ];
       for (var i = 0; i < lista.length; i++) {
         await new Promise(function(resolver, rechazar) {

@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=30">
+  <link rel="stylesheet" href="estilos.css?v=31">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
   <script src="version.js?v=4"></script>
@@ -24,7 +24,7 @@
     main { flex: 1 1 auto; min-height: 0; }
     #panelPadron, #panelRevision { flex: 1 1 auto; min-height: 0; }
   </style>
-<link rel="stylesheet" href="tema-plastilina.css?v=12">
+<link rel="stylesheet" href="tema-plastilina.css?v=13">
 </head>
 <body>
   <header>
@@ -157,6 +157,7 @@
         <div class="row"><label>Teléfono<input name="telefono_contacto_familia"></label><label>Nacionalidad responsable<input name="responsable_nacionalidad"></label></div>
         <label>Actividad del responsable<input name="responsable_actividad"></label>
         <label>Observaciones<textarea name="observaciones" rows="2"></textarea></label>
+        <div id="calificacionesAlumno" class="calificaciones-host" hidden></div>
         <button class="primary save" type="submit">Guardar ficha y ubicación</button>
         <div class="delete-block">
           <button type="button" id="deleteStudent" class="danger">Eliminar alumno</button>
@@ -398,6 +399,6 @@
   </dialog>
   <script src="leaflet/leaflet.js"></script>
   <script src="publicador.js?v=1"></script>
-  <script src="nucleo/arranque.js?v=26"></script>
+  <script src="nucleo/arranque.js?v=27"></script>
 </body>
 </html>

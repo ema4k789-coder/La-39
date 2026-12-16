@@ -250,9 +250,31 @@
     return hoja;
   }
 
+  function agregarHojasCalificaciones(libro, alumnos, anio) {
+    if (!window.CalificacionesApp || !window.CalificacionesApp.hojasExcel) return;
+    const hojas = window.CalificacionesApp.hojasExcel(alumnos, anio, window.TextoPadron.formatearDni);
+    hojas.forEach(hoja => {
+      const datos = [hoja.headers].concat(hoja.filas);
+      const ws = XLSX.utils.aoa_to_sheet(datos);
+      ws["!cols"] = hoja.headers.map((titulo, indice) => {
+        let largo = String(titulo || "").length;
+        hoja.filas.forEach(fila => {
+          const valor = fila[indice] === undefined || fila[indice] === null ? "" : String(fila[indice]);
+          largo = Math.max(largo, valor.length);
+        });
+        return { wch: Math.min(42, Math.max(9, largo + 2)) };
+      });
+      ws["!autofilter"] = {
+        ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(datos.length - 1, 0), c: hoja.headers.length - 1 } })
+      };
+      XLSX.utils.book_append_sheet(libro, ws, limpiarNombreHoja(hoja.titulo));
+    });
+  }
+
   function construirLibro(alumnos, anio, nombreHoja) {
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hojaDeAlumnos(alumnos, anio), limpiarNombreHoja(nombreHoja || "Padrón"));
+    agregarHojasCalificaciones(libro, alumnos, anio);
     return libro;
   }
 
@@ -277,6 +299,7 @@
     if (!grupos.size) {
       XLSX.utils.book_append_sheet(libro, hojaDeAlumnos([], anio), "Padrón");
     }
+    agregarHojasCalificaciones(libro, alumnos, anio);
     return libro;
   }
 

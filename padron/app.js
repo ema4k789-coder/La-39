@@ -15,7 +15,9 @@
   const IGNORAR_CONSULTA = new Set(["y", "e", "de", "del", "la", "las", "los", "el", "n", "nro", "num", "numero"]);
   const CLAVE_GUARDADO = "ep39.padron.guardado";
   const CLAVE_ETIQUETAS = "ep39.padron.etiquetas.v1";
-  const ETIQUETAS_BASE = ["Proyecto de integración", "Cambio de trayectorias", "Viene de otra institución", "Repitente"];
+  const ETIQUETAS_BASE = ["Proyecto de integración", "Cambio de trayectorias", "Viene de otra institución", "Repitente",
+    "PEE – Período Extendido de la Enseñanza", "AP – Anticipación y Profundización",
+    "SPA – Sistema de Promoción Acompañada", "I – Intensificación"];
 
   let datos;
   let indice = new Map();
@@ -23,6 +25,7 @@
   let vistaActual = "alumnos";
   let editarSexoPadron = false;
   let alumnoEditando = null;
+  let calificacionesActual = null;
   let fichaAbiertaId = null;
   let armadoEliminar = false;
   let temporizadorEliminar = null;
@@ -978,6 +981,21 @@
     campo.focus();
   }
 
+  function renderCalificaciones(alumno) {
+    const host = $("calificacionesAlumno");
+    if (!host || !window.CalificacionesApp) return;
+    const grado = $("campoGrado").value || (alumno ? alumno.grado : "1");
+    const anio = datos.anio || new Date().getFullYear();
+    const mapa = alumno && alumno.calificaciones && typeof alumno.calificaciones === "object" ?
+      alumno.calificaciones : {};
+    const seccion = window.CalificacionesApp.crearSeccion({
+      grado, anio, valor: mapa[String(anio)] || null
+    });
+    host.textContent = "";
+    host.appendChild(seccion.elemento);
+    calificacionesActual = seccion;
+  }
+
   function abrirFicha(id) {
     const alumno = id ? datos.alumnos.find(item => item.id === id) : null;
     alumnoEditando = alumno || null;
@@ -1011,6 +1029,7 @@
     resetEliminar();
     $("nuevaEtiqueta").value = "";
     renderEtiquetasFicha();
+    renderCalificaciones(alumno);
     $("dialogoAlumno").showModal();
     setTimeout(() => $("campoNombre").focus(), 40);
   }
@@ -1072,6 +1091,8 @@
       $("campoDni").focus();
       return;
     }
+    const mapaPrevio = alumnoEditando && alumnoEditando.calificaciones &&
+      typeof alumnoEditando.calificaciones === "object" ? Object.assign({}, alumnoEditando.calificaciones) : {};
     const registro = {
       nombre,
       dni,
@@ -1086,6 +1107,8 @@
       observaciones: T.limpiarEspacios($("campoObservaciones").value),
       modificado: new Date().toISOString()
     };
+    if (calificacionesActual) mapaPrevio[String(calificacionesActual.anio)] = calificacionesActual.leer();
+    registro.calificaciones = mapaPrevio;
     const anteriores = datos.alumnos;
     const eraNuevo = !alumnoEditando;
     let idFinal;
@@ -1273,6 +1296,8 @@
         nacionalidad: T.limpiarEspacios(item.nacionalidad),
         actividad: T.limpiarEspacios(item.actividad),
         observaciones: T.limpiarEspacios(item.observaciones),
+        calificaciones: item.calificaciones && typeof item.calificaciones === "object" ?
+          JSON.parse(JSON.stringify(item.calificaciones)) : {},
         modificado: String(item.modificado || "")
       });
     });
@@ -2012,6 +2037,9 @@
     $("exportarTodoDatos").addEventListener("click", exportarTodo);
 
     $("formAlumno").addEventListener("submit", guardarAlumno);
+    $("campoGrado").addEventListener("change", () => {
+      if (calificacionesActual) calificacionesActual.cambiarGrado($("campoGrado").value);
+    });
     $("cerrarDialogoAlumno").addEventListener("click", cerrarFicha);
     $("btnCancelarAlumno").addEventListener("click", cerrarFicha);
     $("btnEliminar").addEventListener("click", eliminarAlumno);

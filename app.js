@@ -10,6 +10,7 @@ let features = [], revision = 0, schoolYear = 0, graduationYear = 0, selectedId 
 let idsSalidaActiva = null, nombreSalidaActiva = "";
 let countRequest = 0;
 let fichaDirty = false, locationSaving = false, formSaving = false;
+let calificacionesActual = null;
 let ultimoEliminado = null, papeleraItems = [];
 let limitesPartido = L.latLngBounds([-35.2455, -58.2986], [-34.8251, -57.7433]);
 let anilloPartido = null, ultimoCentroValido = null;
@@ -1182,6 +1183,27 @@ function setPicking(value) {
   $("mapInstructions").textContent = value ? "Hacé clic en el mapa donde vive el alumno. Luego presioná «Guardar ubicación manual» en la ficha." : "";
   map.getContainer().classList.toggle("picking", value);
 }
+function renderCalificaciones(feature) {
+  const host = $("calificacionesAlumno");
+  if (!host || !window.CalificacionesApp) return;
+  const grado = $("form").elements.grado.value || (feature ? gradeOf(feature.properties) : "");
+  if (!grado) {
+    host.hidden = true; host.textContent = ""; calificacionesActual = null;
+    return;
+  }
+  const anio = schoolYear || new Date().getFullYear();
+  const fuente = feature && feature.properties && feature.properties.calificaciones &&
+    typeof feature.properties.calificaciones === "object" ? feature.properties.calificaciones : {};
+  const seccion = CalificacionesApp.crearSeccion({
+    grado, anio, valor: fuente[String(anio)] || null,
+    onChange: () => { dirty = true; fichaDirty = true; }
+  });
+  host.hidden = false;
+  host.textContent = "";
+  host.appendChild(seccion.elemento);
+  calificacionesActual = seccion;
+}
+
 function selectStudent(id) {
   if (locationSaving || formSaving) { status("Esperá a que termine el guardado."); return; }
   if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos y seleccionar otro alumno?")) return;
@@ -1199,6 +1221,7 @@ function selectStudent(id) {
   $("lng").value = coords ? coords[0] : "";
   $("detailStatus").textContent = p.ubicacion_referencia || (coords ? "Ubicación guardada" : "Sin ubicación");
   pendingPoint = null; dirty = false; fichaDirty = false; setPicking(false); clearPreview();
+  renderCalificaciones(feature);
   $("locationHelp").textContent = "Para cambiar la ubicación, elegí un punto en el mapa o ingresá latitud y longitud.";
   if (familiaAbiertaId && familiaAbiertaId !== p.persona_id) familiaAbiertaId = "";
   renderFamilia(p);
@@ -1302,6 +1325,12 @@ $("deleteStudent").onclick = () => {
   eliminarAlumno(selectedId);
 };
 
+$("form").elements.grado.addEventListener("change", () => {
+  const grado = $("form").elements.grado.value;
+  if (calificacionesActual) calificacionesActual.cambiarGrado(grado);
+  else if (grado) renderCalificaciones(selectedId ? selectedFeature() : null);
+  dirty = true; fichaDirty = true;
+});
 $("form").elements.grado.addEventListener("change", updateMoveGrade);
 $("moveGrade").onclick = async () => {
   if (locationSaving || formSaving) return;
@@ -1418,6 +1447,7 @@ $("newStudent").onclick = () => {
   $("form").reset(); $("form").hidden = false;
   $("duplicateDni").hidden = true; $("duplicateDni").textContent = "";
   $("form").elements.grado.value = $("grade").value;
+  renderCalificaciones(null);
   updateMoveGrade();
   updateDeleteButton();
   $("detailStatus").textContent = "Nueva ficha"; $("candidates").textContent = ""; render();
@@ -1572,6 +1602,11 @@ $("form").onsubmit = async event => {
   if (!!lat !== !!lng) { status("Completá las dos coordenadas o dejá ambas vacías."); return; }
   let coords = pendingPoint ? pendingPoint.coords : null;
   const current = selectedFeature();
+  const anteriores = current && current.properties && current.properties.calificaciones &&
+    typeof current.properties.calificaciones === "object" ? current.properties.calificaciones : {};
+  const calificaciones = Object.assign({}, anteriores);
+  if (calificacionesActual) calificaciones[String(calificacionesActual.anio)] = calificacionesActual.leer();
+  data.calificaciones = calificaciones;
   const previousGrade = current ? gradeOf(current.properties) : "";
   const old = current && validGeometry(current) ? current.geometry.coordinates : null;
   if (lat && lng && (!old || Number(lat.replace(",", ".")) !== old[1] || Number(lng.replace(",", ".")) !== old[0])) {

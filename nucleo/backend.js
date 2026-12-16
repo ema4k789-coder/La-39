@@ -4,11 +4,11 @@
 // calles y el lector de Excel ya conectados.
 (function(root, factory) {
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = factory(require("./alumnos.js"));
+    module.exports = factory(require("./alumnos.js"), require("./calificaciones.js"));
   } else {
-    root.BackendApp = factory(root.Alumnos);
+    root.BackendApp = factory(root.Alumnos, root.CalificacionesApp);
   }
-})(typeof globalThis !== "undefined" ? globalThis : this, function(Alumnos) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function(Alumnos, Calificaciones) {
   const EDITABLE = ["nombre_persona", "numero_alumno", "dni", "fecha_nacimiento", "direccion_texto",
     "referente_familiar", "responsable_nacionalidad", "responsable_actividad",
     "telefono_contacto_familia", "observaciones", "sexo"];
@@ -504,7 +504,7 @@
         payload = payload || {};
         const props = payload.campos;
         if (!props || typeof props !== "object" || Array.isArray(props) ||
-            Object.keys(props).some(key => key !== PERMANENCIA && !EDITABLE.includes(key)) ||
+            Object.keys(props).some(key => key !== PERMANENCIA && key !== "calificaciones" && !EDITABLE.includes(key)) ||
             (props[PERMANENCIA] !== undefined && typeof props[PERMANENCIA] !== "boolean") ||
             !String(props.nombre_persona || "").trim()) {
           throw new Error("Completá el nombre del alumno y verificá los campos.");
@@ -543,6 +543,9 @@
         feature.properties.division = division;
         if (typeof props[PERMANENCIA] === "boolean") {
           feature.properties[PERMANENCIA] = props[PERMANENCIA];
+        }
+        if (props.calificaciones !== undefined) {
+          feature.properties.calificaciones = Calificaciones.normalizarMapa(props.calificaciones);
         }
         const coords = payload.coordenadas === undefined ? null : payload.coordenadas;
         if (coords !== null) {
@@ -1066,6 +1069,18 @@
             .map(item => item.fila)
         }));
         if (!hojas.length) hojas.push({ headers, titulo: "Alumnos", filas: [] });
+        const alumnosNotas = datos.features.filter(feature => {
+          if (!Alumnos.student(feature)) return false;
+          if (!grado) return true;
+          const props = feature.properties || {};
+          return String(props.curso || "").trim() === curso &&
+            String(props.division || "").trim().toUpperCase() === division;
+        }).map(feature => {
+          const props = feature.properties || {};
+          return { nombre: props.nombre_persona, dni: props.dni || props.alumno_cuil,
+            grado: props.curso, division: props.division, calificaciones: props.calificaciones };
+        });
+        Calificaciones.hojasExcel(alumnosNotas, anio).forEach(hoja => hojas.push(hoja));
         const contenido = excel.escribirLibro(hojas);
         return { nombre: "alumnos-" + anio + (grado ? "-" + grado : "") + ".xlsx",
           tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contenido };

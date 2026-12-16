@@ -20,6 +20,8 @@
       nacionalidad: String(alumno.nacionalidad || ""),
       actividad: String(alumno.actividad || ""),
       observaciones: String(alumno.observaciones || ""),
+      calificaciones: alumno.calificaciones && typeof alumno.calificaciones === "object" ?
+        JSON.parse(JSON.stringify(alumno.calificaciones)) : {},
       modificado: String(alumno.modificado || "")
     };
   }
