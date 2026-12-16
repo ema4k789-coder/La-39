@@ -826,16 +826,31 @@ function renderResultadosFamilia(p, consulta) {
 function renderFamilia(p) {
   const lista = $("familiaVinculos");
   if (!lista) return;
-  const abierto = familiaAbiertaId === p.persona_id;
+  const abierto = String(familiaAbiertaId || "") === String(p.persona_id || "");
   lista.textContent = "";
-  (Array.isArray(p.familiares) ? p.familiares : []).forEach(vinculo => {
-    const otro = features.find(feature => feature.properties && feature.properties.persona_id === vinculo.id);
+  const vinculos = Array.isArray(p.familiares) ? p.familiares : [];
+  let mostrados = 0;
+  vinculos.forEach(vinculo => {
+    const otro = features.find(feature => feature.properties &&
+      String(feature.properties.persona_id || "") === String(vinculo.id || ""));
     if (!otro) return;
+    mostrados += 1;
     const item = document.createElement("li");
     item.className = "familia-item";
-    const texto = document.createElement("span");
-    texto.textContent = (otro.properties.nombre_persona || "Alumno") + " — " + etiquetaFamiliar(vinculo, otro.properties);
-    item.appendChild(texto);
+    const ir = document.createElement("button");
+    ir.type = "button";
+    ir.className = "familia-ir";
+    ir.title = "Abrir la ficha de " + (otro.properties.nombre_persona || "este alumno");
+    const nombre = document.createElement("strong");
+    nombre.textContent = otro.properties.nombre_persona || "Alumno";
+    ir.appendChild(nombre);
+    ir.appendChild(document.createTextNode(" · " + etiquetaFamiliar(vinculo, otro.properties)));
+    ir.addEventListener("click", evento => {
+      evento.preventDefault();
+      evento.stopPropagation();
+      irAFamiliar(otro.properties);
+    });
+    item.appendChild(ir);
     if (abierto) {
       const quitar = document.createElement("button");
       quitar.type = "button";
@@ -850,12 +865,38 @@ function renderFamilia(p) {
     }
     lista.appendChild(item);
   });
+  const titulo = $("familiaTitulo");
+  if (titulo) titulo.textContent = mostrados
+    ? "Familiares en la escuela (" + mostrados + ")"
+    : "Familiares en la escuela";
   $("familiaEditor").hidden = !abierto;
   const boton = $("familiaToggle");
-  boton.textContent = abierto ? "Familiares: ON" : "Familiares: OFF";
+  boton.textContent = abierto ? "Ocultar opciones" : "Agregar familiar";
   boton.classList.toggle("on", abierto);
   boton.setAttribute("aria-pressed", abierto ? "true" : "false");
   if (!abierto) { $("familiaBuscar").value = ""; renderResultadosFamilia(p, ""); }
+}
+
+function irAFamiliar(otro) {
+  if (!selectStudent(otro.persona_id)) return;
+  const elegido = selectedFeature();
+  if (elegido && validGeometry(elegido)) enfocarPunto(elegido);
+  openStudentDialog();
+  if (!window.CambiarPanel) return;
+  closeStudentDialog();
+  window.CambiarPanel("padron");
+  const frame = $("padronFrame"), ventana = frame && frame.contentWindow;
+  const ubicar = () => {
+    try {
+      if (ventana && ventana.PadronApp && typeof ventana.PadronApp.ubicarAlumno === "function") {
+        ventana.PadronApp.ubicarAlumno({ personaId: String(otro.persona_id || ""), id: String(otro.id || ""),
+          nombre: otro.nombre_persona || "", dni: otro.dni || "" });
+        return true;
+      }
+    } catch (error) {}
+    return false;
+  };
+  if (!ubicar()) setTimeout(ubicar, 400);
 }
 
 async function vincularFamiliar(p, otro, tipo, genero) {

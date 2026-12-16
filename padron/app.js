@@ -379,7 +379,7 @@
     meta.append(dni, crear("span", "separador", "·"), direccion);
     caja.appendChild(meta);
     const familiares = (alumno.familiares || []).map(vinculo => {
-      const otro = datos.alumnos.find(item => item.personaId === vinculo.id);
+      const otro = datos.alumnos.find(item => String(item.personaId || "") === String(vinculo.id || ""));
       return otro ? otro.nombre + " (" + etiquetaFamiliarPadron(vinculo, otro.sexo) + ")" : "";
     }).filter(Boolean);
     if (familiares.length) caja.appendChild(crear("span", "fila-familia", "Familiar: " + familiares.join(" · ")));
@@ -2209,6 +2209,26 @@
     return Integracion.refrescar(datos.alumnos).catch(() => null);
   }
 
+  function ubicarAlumno(identificador) {
+    const buscado = identificador || {};
+    const coincide = alumno => (buscado.personaId && String(alumno.personaId || "") === String(buscado.personaId)) ||
+      (buscado.id && String(alumno.id || "") === String(buscado.id)) ||
+      (buscado.nombre && T.normalizar(alumno.nombre) === T.normalizar(buscado.nombre));
+    const abrir = () => {
+      const alumno = datos.alumnos.find(coincide);
+      if (!alumno) return false;
+      mostrarVista("alumnos", true);
+      filtros = filtrosIniciales();
+      filtros.consulta = alumno.nombre;
+      sincronizarFiltros();
+      renderAlumnos();
+      abrirFicha(alumno.id);
+      return true;
+    };
+    if (abrir()) return Promise.resolve(true);
+    return recargarDesdeMapa().then(abrir).catch(() => false);
+  }
+
   // En el teléfono el mapa puede tardar en exponer su base: se espera y se
   // reintenta en vez de dejar el padrón con datos viejos.
   function sincronizarConMapa(intentos) {
@@ -2320,7 +2340,7 @@
   function iniciar() {
     etiquetasPadron = cargarEtiquetas();
     if (Integracion) Integracion.conectar(aplicarMapa);
-    window.PadronApp = { recargarDesdeMapa };
+    window.PadronApp = { recargarDesdeMapa, ubicarAlumno };
     configurarEventos();
     configurarHojasMoviles();
     reconstruirIndice();
