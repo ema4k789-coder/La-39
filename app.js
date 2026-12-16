@@ -464,32 +464,13 @@ function mostrarMapa() {
   sincronizarVista();
 }
 
-// Un toque en la lista lleva al punto; el doble toque abre además la ficha.
-// El salto al mapa se demora lo justo para no mover el panel entre los dos toques.
-let toqueLista = { id: null, timer: 0 };
-
+// Un toque en la lista elige al alumno, lleva la vista al punto y abre la ficha.
 function activarAlumno(p) {
-  if (!esTelefono()) { selectStudent(p.persona_id); return; }
-  const repetido = toqueLista.id === p.persona_id;
-  clearTimeout(toqueLista.timer);
-  toqueLista = { id: null, timer: 0 };
   if (!selectStudent(p.persona_id)) return;
   const elegido = selectedFeature();
   if (!elegido) return;
-  if (!validGeometry(elegido)) { openStudentDialog(); return; }
-  if (repetido) {
-    enfocarPunto(elegido);
-    openStudentDialog();
-    return;
-  }
-  toqueLista = {
-    id: p.persona_id,
-    timer: setTimeout(() => {
-      toqueLista = { id: null, timer: 0 };
-      const actual = selectedFeature();
-      if (actual) enfocarPunto(actual);
-    }, 300)
-  };
+  if (validGeometry(elegido)) enfocarPunto(elegido);
+  openStudentDialog();
 }
 
 // Lleva la vista al punto del alumno y deja el mapa en primer plano.
@@ -707,6 +688,12 @@ function quitarFiltroSalida() {
   render();
 }
 
+function mostrarListaArriba() {
+  if (!window.matchMedia("(max-width: 1100px)").matches) return;
+  const panel = document.querySelector(".sidebar");
+  if (panel) panel.scrollTop = 0;
+}
+
 function clearFilters() {
   $("search").value = "";
   $("grade").value = "";
@@ -715,6 +702,7 @@ function clearFilters() {
   nombreSalidaActiva = "";
   refrescarFiltroSalida();
   render();
+  mostrarListaArriba();
   $("search").focus();
 }
 
@@ -1413,10 +1401,12 @@ $("form").addEventListener("input", event => {
 });
 ["grade", "location"].forEach(id => $(id).addEventListener("change", () => {
   render();
+  mostrarListaArriba();
   programarEncuadre();
 }));
 $("search").addEventListener("input", () => {
   render();
+  mostrarListaArriba();
   programarEncuadre();
 });
 $("fit").onclick = () => {
