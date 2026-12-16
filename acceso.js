@@ -10,7 +10,6 @@
   const DB_NOMBRE = "ep39-acceso";
   const DB_ALMACEN = "estado";
   const DB_CLAVE = "actual";
-  const CLAVE_MAESTRA = "la39-2026";
 
   function bytesDesdeBase64(texto) {
     const binario = atob(String(texto || ""));
@@ -135,13 +134,10 @@
 
   async function probarCodigo(codigo, llaves) {
     const limpio = normalizarCodigo(codigo);
-    if (limpio !== CLAVE_MAESTRA && limpio.split("-").length < 5) {
-      throw new Error("El código tiene 6 palabras y 2 números, separados por espacios.");
-    }
     const token = await derivar(limpio, llaves.kdf.token.sal, llaves.kdf.token.iteraciones);
     const etiqueta = base64DesdeBytes((await sha256(token)).slice(0, 16));
     const invitacion = (llaves.invitaciones || []).find(item => item.etiqueta === etiqueta);
-    if (!invitacion) throw new Error("Ese código no es válido. Revisá las 6 palabras y los 2 números.");
+    if (!invitacion) throw new Error("Ese código no es válido. Revisá cómo lo escribiste.");
     const llaveEnvoltura = await derivar(limpio, invitacion.sal, llaves.kdf.invitacion.iteraciones);
     let clave;
     try {
@@ -151,12 +147,23 @@
       }, await crypto.subtle.importKey("raw", llaveEnvoltura, "AES-GCM", false, ["decrypt"]),
         bytesDesdeBase64(invitacion.clave));
     } catch (error) {
-      throw new Error("Ese código no es válido. Revisá las 6 palabras y los 2 números.");
+      throw new Error("Ese código no es válido. Revisá cómo lo escribiste.");
     }
-    return { clave: new Uint8Array(clave), etiqueta };
+    let publicacion = null;
+    const publicador = window.PUBLICADOR_EP39;
+    const entrada = publicador && publicador.entradas && publicador.entradas[etiqueta];
+    if (entrada) {
+      const contexto = texto("EP39|publicar-clave|" + llaves.generacion + "|" + etiqueta);
+      const combinado = new Uint8Array(llaveEnvoltura.length + contexto.length);
+      combinado.set(llaveEnvoltura, 0);
+      combinado.set(contexto, llaveEnvoltura.length);
+      publicacion = { etiqueta, llave: base64DesdeBytes(await sha256(combinado)) };
+    }
+    return { clave: new Uint8Array(clave), etiqueta, publicacion };
   }
 
   let recordarClave = false;
+  let publicacionActual = null;
 
   function pedirCodigo(llaves, mensajeInicial) {
     return new Promise(resolver => {
@@ -167,7 +174,7 @@
           '<div class="acceso-escudo" aria-hidden="true">39</div>' +
           '<h1 class="acceso-titulo">EP 39</h1>' +
           '<p class="acceso-subtitulo">Código de invitación</p>' +
-          '<p class="acceso-ayuda">Ingresá las 6 palabras y los 2 números que te dio la escuela, o la clave maestra.</p>' +
+          '<p class="acceso-ayuda">Ingresá el código que te dio la escuela.</p>' +
           '<input class="acceso-codigo" type="text" inputmode="text" enterkeyhint="go" ' +
             'autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" ' +
             'placeholder="monte pera tren luna rio cobre 47" aria-label="Código de invitación">' +
@@ -196,9 +203,10 @@
         boton.textContent = "Verificando…";
         try {
           const abierto = await probarCodigo(campo.value, llaves);
+          publicacionActual = abierto.publicacion || null;
           const archivos = await descifrarTodo(abierto.clave, llaves);
           if (recordarClave) await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
-            clave: abierto.clave.buffer.slice(0), archivos: archivos });
+            clave: abierto.clave.buffer.slice(0), archivos: archivos, publicacion: publicacionActual });
           aplicar(archivos);
           cargarMarcos();
           capa.classList.add("acceso-saliendo");
@@ -239,16 +247,19 @@
       recordarClave = instalada;
       const guardado = instalada ? await leerEstado() : (await borrarEstado(), null);
       let archivos = null;
+      publicacionActual = null;
       if (guardado && guardado.generacion === llaves.generacion && guardado.clave) {
+        publicacionActual = guardado.publicacion || null;
         if (guardado.datosId === llaves.datosId && guardado.archivos) {
           archivos = guardado.archivos;
         } else {
           try {
             archivos = await descifrarTodo(new Uint8Array(guardado.clave), llaves);
             if (recordarClave) await guardarEstado({ generacion: llaves.generacion, datosId: llaves.datosId,
-              clave: guardado.clave, archivos: archivos });
+              clave: guardado.clave, archivos: archivos, publicacion: publicacionActual });
           } catch (error) {
             archivos = null;
+            publicacionActual = null;
             await borrarEstado();
           }
         }
@@ -269,5 +280,25 @@
     return preparando;
   }
 
-  window.AccesoApp = { preparar, probarCodigo, normalizarCodigo };
+  async function activarPublicacion(codigo) {
+    const llaves = window.LLAVES_EP39;
+    const abierto = await probarCodigo(codigo, llaves);
+    if (!abierto.publicacion) {
+      throw new Error("Este código no tiene permiso para publicar.");
+    }
+    publicacionActual = abierto.publicacion;
+    if (recordarClave) {
+      const guardado = await leerEstado();
+      if (guardado) await guardarEstado(Object.assign({}, guardado, {
+        datosId: llaves.datosId, publicacion: publicacionActual
+      }));
+    }
+    return publicacionActual;
+  }
+
+  function publicacion() {
+    return publicacionActual;
+  }
+
+  window.AccesoApp = { preparar, probarCodigo, normalizarCodigo, activarPublicacion, publicacion };
 })();

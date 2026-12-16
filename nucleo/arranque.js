@@ -85,7 +85,8 @@
   async function arrancarLocal() {
     aviso("Abriendo la app offline...");
     await cargar("llaves.js?v=4");
-    await cargar("acceso.js?v=4");
+    if (!window.PublicadorApp) await cargar("publicador.js?v=1");
+    await cargar("acceso.js?v=5");
     await window.AccesoApp.preparar();
     await cargar("datos-calles.js");
     await cargar("vendor/xlsx.full.min.js");
@@ -117,6 +118,9 @@
       { anio: inicial.anio, anio_egreso: inicial.anio_egreso, memoria: inicial.memoria });
     const backend = window.BackendApp.crearBackend({ almacen, datosCalles,
       buscarCalles: consulta => window.Geocodificador.buscar(api, consulta), excel: window.ExcelApp });
+    if (window.PublicadorApp && typeof window.PublicadorApp.sincronizar === "function") {
+      try { await window.PublicadorApp.sincronizar(backend); } catch (error) { console.warn("Sincronización:", error); }
+    }
     try { await backend.normalizarNombres(); } catch (error) { console.warn("Nombres:", error); }
     const consultas = {
       "/api/estado": () => backend.estado(),

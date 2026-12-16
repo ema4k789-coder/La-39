@@ -424,3 +424,16 @@ dialog::backdrop { background: rgba(40, 26, 14, .5); -webkit-backdrop-filter: bl
   .pin-pulso::after { animation: none; opacity: 0; }
   button, .panel-tab, #list .item { transition: none; }
 }
+
+/* Publicar en el sitio desde el teléfono */
+body > header #publicarSitio { flex: none; }
+#publicarDialog { width: min(520px, calc(100vw - 28px)); padding: 20px; }
+#publicarDialog h2 { margin: 0 0 10px; }
+#publicarDialog p { margin: 8px 0; line-height: 1.4; }
+#publicarDialog label { display: block; margin: 12px 0 4px; }
+#publicarDialog label input { display: block; margin-top: 6px; }
+#publicarDialog .publicar-estado { min-height: 1.4em; font-weight: 800; color: #7a3d12; }
+#publicarDialog .publicar-acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+@media (max-width: 650px) {
+  body > header #publicarSitio { flex: none; min-height: 38px; padding: 0 12px !important; font-size: 12px !important; }
+}

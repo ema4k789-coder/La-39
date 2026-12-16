@@ -6,7 +6,7 @@
 // la caché publicada al cambiar la base y la sección Revisión.
 importScripts("./version.js?v=6");
 
-const CACHE = "ep39-" + self.VERSION_APP + "-r30";
+const CACHE = "ep39-" + self.VERSION_APP + "-r31";
 const ARCHIVOS = [
   "./index.html",
   "./tema-plastilina.css",
@@ -16,6 +16,7 @@ const ARCHIVOS = [
   "./estilos-ios.css",
   "./estilos-acceso.css",
   "./acceso.js",
+  "./publicador.js",
   "./llaves.js",
   "./app.js",
   "./salidas.js",
