@@ -151,6 +151,9 @@ function status(message) {
 function openStudentDialog() {
   $("studentDialogContent").appendChild($("detailContent"));
   $("studentDialogStatus").textContent = "";
+  const panel = $("morePanel"), toggle = $("moreToggle");
+  if (panel) panel.classList.remove("open");
+  if (toggle) toggle.setAttribute("aria-expanded", "false");
   if (!$("studentDialog").open) $("studentDialog").showModal();
   $("studentDialog").scrollTop = 0;
 }
@@ -2468,6 +2471,7 @@ function setupMoreMenu() {
     toggle.setAttribute("aria-expanded", "false");
   };
   const open = () => {
+    if ($("studentDialog").open) closeStudentDialog();
     panel.classList.add("open");
     toggle.setAttribute("aria-expanded", "true");
     const first = panel.querySelector("a, button");
