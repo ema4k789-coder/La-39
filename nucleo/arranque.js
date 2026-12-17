@@ -85,7 +85,7 @@
 
   async function arrancarLocal() {
     aviso("Abriendo la app offline...");
-    await cargar("llaves.js?v=4");
+    await cargar("llaves.js?v=5");
     if (!window.PublicadorApp) await cargar("publicador.js?v=1");
     await cargar("acceso.js?v=5");
     await window.AccesoApp.preparar();
