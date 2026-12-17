@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=31">
+  <link rel="stylesheet" href="estilos.css?v=35">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
-  <script src="version.js?v=4"></script>
+  <script src="version.js?v=5"></script>
   <script>window.MODO_LOCAL = true;</script>
   <style>
     html, body { height: 100%; }
@@ -59,22 +59,37 @@
       <div class="summary" id="summary">Cargando base...</div>
       <section class="grade-stats" aria-label="Estadísticas por grado">
         <div class="grade-stats-head"><strong>Estadísticas por grado</strong><span id="gradeStatsSummary"></span><button type="button" id="toggleStats" class="stats-toggle" aria-expanded="true" aria-controls="statsScroll">Ocultar</button></div>
+        <div class="stats-filtros" id="statsFiltros" aria-label="Filtros de estadísticas">
+          <label>Turno<select id="statsTurno" aria-label="Filtrar por turno"><option value="">Todos</option><option value="TM">Mañana (TM)</option><option value="TT">Tarde (TT)</option></select></label>
+          <label>Grado<select id="statsGrado" aria-label="Filtrar por grado"></select></label>
+          <label>Curso<select id="statsCurso" aria-label="Filtrar por curso específico"></select></label>
+          <label>Sobreedad<select id="statsSobreedad" aria-label="Filtrar por sobreedad"><option value="">Todos</option><option value="con">Con sobreedad</option><option value="sin">Sin sobreedad</option></select></label>
+        </div>
         <div class="stats-scroll" id="statsScroll">
           <table>
-            <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th><th title="Marcar varones o mujeres en todo el grado">Sexo</th></tr></thead>
+            <thead><tr><th>Curso</th><th>Total</th><th title="Ubicados en el mapa">Ubic.</th><th title="Pendientes de ubicar">Pend.</th><th title="Porcentaje ubicado">%</th><th title="Alumnos con sobreedad">Sob.</th><th title="Exportar el curso con los filtros actuales">Excel</th><th title="Marcar varones o mujeres en todo el grado">Sexo</th></tr></thead>
             <tbody id="gradeStatsBody"></tbody>
           </table>
+        </div>
+        <div class="stats-extra" id="statsExtra">
+          <div class="stats-ficha" id="statsFicha"></div>
+          <div class="stats-acciones">
+            <button type="button" id="statsExportar" title="Exportar en Excel todos los alumnos que cumplen los filtros seleccionados">Exportar selección (.xlsx)</button>
+          </div>
+          <div class="stats-lista-cabecera"><strong>Alumnos de la selección</strong><span id="statsListaResumen"></span></div>
+          <div id="statsListaAlumnos" class="stats-lista-alumnos"></div>
         </div>
       </section>
       <div class="filters" id="filters">
         <input id="search" type="search" placeholder="Buscar alumno, DNI o domicilio" aria-label="Buscar alumnos">
         <div class="filter-selects">
-          <select id="grade" aria-label="Filtrar grado"><option value="">Todos los grados</option></select>
+          <select id="grade" aria-label="Filtrar grado"><option value="">Todos los cursos</option></select>
           <select id="location" aria-label="Filtrar ubicación">
             <option value="">Todas las ubicaciones</option>
             <option value="pending">Pendientes</option>
             <option value="located">Con ubicación</option>
           </select>
+          <label class="check-field filter-sobreedad" title="Mostrar solo alumnos con sobreedad"><input type="checkbox" id="filterSobreedad"> Sobreedad</label>
           <button id="toggleEditarSexo" class="toggle-genero" type="button" aria-pressed="false" title="Mostrar u ocultar las opciones de género">Género: OFF</button>
         </div>
         <div class="filter-status">
@@ -399,6 +414,6 @@
   </dialog>
   <script src="leaflet/leaflet.js"></script>
   <script src="publicador.js?v=1"></script>
-  <script src="nucleo/arranque.js?v=29"></script>
+  <script src="nucleo/arranque.js?v=31"></script>
 </body>
 </html>

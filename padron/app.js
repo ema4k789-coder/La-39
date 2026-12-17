@@ -528,7 +528,7 @@
     return boton;
   }
 
-  const statsFiltros = { grado: new Set(), division: new Set(), turno: new Set(), permanencia: new Set(), sexo: new Set() };
+  const statsFiltros = { grado: new Set(), division: new Set(), turno: new Set(), permanencia: new Set(), sexo: new Set(), sobreedad: new Set() };
   const OPCIONES_GENERO_STATS = [["", "Sin marcar"], ["M", "Mujer"], ["MT", "Mujer trans/travesti"],
     ["V", "Varón"], ["VT", "Varón trans/masculinidad trans"], ["NB", "No binario"],
     ["O", "Otra"], ["ND", "No desea responder"]];
@@ -562,6 +562,14 @@
     const permanece = info ? !!info.permanencia : !!alumno.permanencia;
     if (!regla("sexo", sexo)) return false;
     if (!regla("permanencia", permanece ? "si" : "no")) return false;
+    if (statsFiltros.sobreedad.size) {
+      const anioEscolar = datos.anio || new Date().getFullYear();
+      const anios = window.CalificacionesApp
+        ? window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anioEscolar)
+        : null;
+      const clasif = anios === null ? "" : anios > 0 ? "con" : "sin";
+      if (!statsFiltros.sobreedad.has(clasif)) return false;
+    }
     return true;
   }
 
@@ -577,6 +585,7 @@
       ["grado", "Grado", GRADOS.map(grado => [grado, grado + "°"])],
       ["division", "Sección", DIVISIONES.map(division => [division, division])],
       ["turno", "Turno", [["TM", "Mañana (TM)"], ["TT", "Tarde (TT)"]]],
+      ["sobreedad", "Sobreedad", [["con", "Con sobreedad"], ["sin", "Sin sobreedad"]]],
       ["permanencia", "Permanece", [["si", "Sí"], ["no", "No"]]],
       ["sexo", "Género", OPCIONES_GENERO_STATS]
     ];
@@ -607,7 +616,7 @@
     });
   }
 
-  function renderEstadisticas() {
+    function renderEstadisticas() {
     const lista = alumnosEstadisticas();
     const total = lista.length;
     if ($("statsFiltroResumen")) $("statsFiltroResumen").textContent =

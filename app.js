@@ -237,6 +237,16 @@ for (const select of [$("grade"), $("importGrade"), $("form").elements.grado]) {
     select.add(new Option(course + "° " + division, course + "-" + division));
   }
 }
+if ($("statsGrado")) {
+  $("statsGrado").add(new Option("Todos los grados", ""));
+  for (let course = 1; course <= 6; course++) $("statsGrado").add(new Option(course + "° grado", String(course)));
+}
+if ($("statsCurso")) {
+  $("statsCurso").add(new Option("Todos los cursos", ""));
+  for (let course = 1; course <= 6; course++) for (const division of "ABCD") {
+    $("statsCurso").add(new Option(course + "° " + division, course + "-" + division));
+  }
+}
 
 async function loadData(keepSelection = false) {
   const payload = await ApiApp.get("/api/datos");
@@ -311,41 +321,64 @@ function normalizarBusqueda(texto) {
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function visibleStudents() {
+function alumnoCumpleFiltros(f, ignorarCurso) {
+  if (!student(f)) return false;
+  const p = f.properties || {};
   const terminos = normalizarBusqueda($("search").value).split(" ").filter(Boolean);
-  return features.filter(f => {
-    if (!student(f)) return false;
-    const p = f.properties;
-    if ($("grade").value && gradeOf(p) !== $("grade").value) return false;
-    if ($("location").value === "pending" && validGeometry(f)) return false;
-    if ($("location").value === "located" && !validGeometry(f)) return false;
-    if (idsSalidaActiva && !idsSalidaActiva.has(p.persona_id)) return false;
-    if (!terminos.length) return true;
-    const buscable = normalizarBusqueda([p.nombre_persona, p.numero_alumno, p.dni,
-      p.direccion_texto, p.referente_familiar].join(" "));
-    return terminos.every(termino => buscable.includes(termino));
-  }).sort(compareBySurname);
+  const curso = $("grade").value;
+  if (!ignorarCurso && curso && gradeOf(p) !== curso) return false;
+  if ($("location").value === "pending" && validGeometry(f)) return false;
+  if ($("location").value === "located" && !validGeometry(f)) return false;
+  if (idsSalidaActiva && !idsSalidaActiva.has(p.persona_id)) return false;
+  const turno = valorFiltroStats("statsTurno");
+  if (turno && turnoDeFeature(f) !== turno) return false;
+  const grado = valorFiltroStats("statsGrado");
+  if (grado && String(p.curso || "").trim() !== grado) return false;
+  const sobre = valorFiltroStats("statsSobreedad");
+  if (sobre) {
+    const clasif = clasificacionSobreedad(f);
+    if (sobre === "con" ? clasif !== "con" : clasif !== "sin") return false;
+  }
+  if (!terminos.length) return true;
+  const buscable = normalizarBusqueda([p.nombre_persona, p.numero_alumno, p.dni,
+    p.direccion_texto, p.referente_familiar].join(" "));
+  return terminos.every(termino => buscable.includes(termino));
 }
 
-function renderGradeStats() {
+function visibleStudents() {
+  return features.filter(f => alumnoCumpleFiltros(f)).sort(compareBySurname);
+}
+
+function renderGradeStats(students) {
   const body = $("gradeStatsBody");
+  if (!body) return;
+  const seleccion = students || visibleStudents();
   const selected = $("grade").value;
+  const turnoFiltro = valorFiltroStats("statsTurno");
+  const gradoFiltro = valorFiltroStats("statsGrado");
+  const base = features.filter(f => alumnoCumpleFiltros(f, true));
   const totals = new Map();
-  features.filter(student).forEach(f => {
-    const key = gradeOf(f.properties), stats = totals.get(key) || { total: 0, located: 0 };
+  base.forEach(f => {
+    const p = f.properties || {};
+    const key = gradeOf(p), stats = totals.get(key) || { total: 0, located: 0, sobreedad: 0 };
     stats.total++;
     if (validGeometry(f)) stats.located++;
+    const anios = sobreedadAlumno(p.fecha_nacimiento, p.curso);
+    if (anios !== null && anios > 0) stats.sobreedad++;
     totals.set(key, stats);
   });
-  const all = { total: 0, located: 0 };
+  const all = { total: 0, located: 0, sobreedad: 0 };
   body.textContent = "";
   for (let course = 1; course <= 6; course++) {
     for (const division of "ABCD") {
       const key = course + "-" + division;
       if (selected && key !== selected) continue;
-      const stats = totals.get(key) || { total: 0, located: 0 };
+      if (turnoFiltro && turnoDeCurso(course, division) !== turnoFiltro) continue;
+      if (gradoFiltro && String(course) !== gradoFiltro) continue;
+      const stats = totals.get(key) || { total: 0, located: 0, sobreedad: 0 };
       all.total += stats.total;
       all.located += stats.located;
+      all.sobreedad += stats.sobreedad;
       const pending = stats.total - stats.located;
       const row = document.createElement("tr");
       if (selected === key) row.className = "active";
@@ -355,7 +388,9 @@ function renderGradeStats() {
         ? "Quitar el filtro y ver todos los grados"
         : "Ver " + gradeLabel(key) + " en la lista y el mapa";
       const toggle = () => {
-        $("grade").value = $("grade").value === key ? "" : key;
+        const destino = $("grade").value === key ? "" : key;
+        $("grade").value = destino;
+        if ($("statsCurso")) $("statsCurso").value = destino;
         $("grade").dispatchEvent(new Event("change"));
       };
       row.addEventListener("click", toggle);
@@ -366,14 +401,30 @@ function renderGradeStats() {
         }
       });
       const cells = [course + "° " + division, stats.total, stats.located, pending,
-        stats.total ? Math.round(stats.located / stats.total * 100) + "%" : "—"];
+        stats.total ? Math.round(stats.located / stats.total * 100) + "%" : "—", stats.sobreedad];
       cells.forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = value;
         if (index === 2) cell.className = "located";
         if (index === 3) cell.className = "pending";
+        if (index === 5) { cell.className = "sobreedad"; cell.title = "Alumnos con sobreedad"; }
         row.appendChild(cell);
       });
+      const xls = document.createElement("td");
+      xls.className = "stats-xls-celda";
+      const botonXls = document.createElement("button");
+      botonXls.type = "button";
+      botonXls.className = "stats-xls";
+      botonXls.textContent = "Excel";
+      botonXls.title = "Exportar " + gradeLabel(key) + " con los filtros actuales";
+      botonXls.setAttribute("aria-label", botonXls.title);
+      botonXls.addEventListener("click", evento => {
+        evento.stopPropagation();
+        const delCurso = base.filter(f => gradeOf(f.properties || {}) === key).sort(compareBySurname);
+        exportarSeleccionExcel(delCurso, gradeLabel(key));
+      });
+      xls.appendChild(botonXls);
+      row.appendChild(xls);
       const sexo = document.createElement("td");
       sexo.className = "stats-sexo";
       for (const [valor, texto] of [["V", "V"], ["M", "M"]]) {
@@ -396,15 +447,93 @@ function renderGradeStats() {
   }
   const yearPrefix = schoolYear ? "Año " + schoolYear + " · " : "";
   if (selected) {
-    const stats = totals.get(selected) || { total: 0, located: 0 };
+    const stats = totals.get(selected) || { total: 0, located: 0, sobreedad: 0 };
     const pending = stats.total - stats.located;
     const percent = stats.total ? Math.round(stats.located / stats.total * 100) + "% ubicado" : "sin alumnos";
     $("gradeStatsSummary").textContent = yearPrefix + gradeLabel(selected) + ": " + stats.total +
-      " · " + stats.located + " ubic. · " + pending + " pend. · " + percent;
+      " · " + stats.located + " ubic. · " + pending + " pend. · " + percent +
+      " · " + stats.sobreedad + " con sobreedad";
   } else {
     $("gradeStatsSummary").textContent = yearPrefix + "Total: " + all.total + " · " + all.located +
-      " ubic. · " + (all.total - all.located) + " pend.";
+      " ubic. · " + (all.total - all.located) + " pend. · " + all.sobreedad + " con sobreedad";
   }
+  renderStatsFicha(seleccion);
+  renderStatsLista(seleccion);
+  const exportar = $("statsExportar");
+  if (exportar) exportar.onclick = () => exportarSeleccionExcel(seleccion, "seleccion filtrada");
+}
+
+function renderStatsFicha(lista) {
+  const contenedor = $("statsFicha");
+  if (!contenedor) return;
+  contenedor.textContent = "";
+  const total = lista.length;
+  let sobreedad = 0, varones = 0, mujeres = 0, otros = 0, sinMarcar = 0, ubicados = 0;
+  let turnoManana = 0, turnoTarde = 0;
+  lista.forEach(f => {
+    const p = f.properties || {};
+    const anios = sobreedadAlumno(p.fecha_nacimiento, p.curso);
+    if (anios !== null && anios > 0) sobreedad++;
+    if (validGeometry(f)) ubicados++;
+    const turno = turnoDeFeature(f);
+    if (turno === "TM") turnoManana++;
+    else if (turno === "TT") turnoTarde++;
+    const sexo = String(p.sexo || "").toUpperCase();
+    if (sexo === "V") varones++;
+    else if (sexo === "M") mujeres++;
+    else if (!sexo) sinMarcar++;
+    else otros++;
+  });
+  const titulo = document.createElement("div");
+  titulo.className = "stats-ficha-titulo";
+  titulo.textContent = "Ficha de la selección";
+  contenedor.appendChild(titulo);
+  const datos = [["Total", total],
+    ["Sobreedad", sobreedad + (total ? " (" + Math.round(sobreedad * 100 / total) + "%)" : "")],
+    ["Varones", varones], ["Mujeres", mujeres], ["Otros géneros", otros], ["Sin marcar", sinMarcar],
+    ["Ubicados", ubicados], ["Pendientes", total - ubicados],
+    ["Turno mañana", turnoManana], ["Turno tarde", turnoTarde]];
+  datos.forEach(([rotulo, valor]) => {
+    const caja = document.createElement("div");
+    caja.className = "stats-dato";
+    const etiqueta = document.createElement("span");
+    etiqueta.textContent = rotulo;
+    const numero = document.createElement("b");
+    numero.textContent = valor;
+    caja.append(etiqueta, numero);
+    contenedor.appendChild(caja);
+  });
+}
+
+function renderStatsLista(lista) {
+  const contenedor = $("statsListaAlumnos");
+  if (!contenedor) return;
+  contenedor.textContent = "";
+  const resumen = $("statsListaResumen");
+  if (resumen) resumen.textContent = lista.length + (lista.length === 1 ? " alumno" : " alumnos");
+  if (!lista.length) {
+    const vacio = document.createElement("p");
+    vacio.className = "stats-vacio";
+    vacio.textContent = "No hay alumnos con los filtros elegidos.";
+    contenedor.appendChild(vacio);
+    return;
+  }
+  const anio = schoolYear || new Date().getFullYear();
+  lista.forEach(f => {
+    const p = f.properties || {};
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "stats-alumno";
+    const nombre = document.createElement("strong");
+    nombre.textContent = p.nombre_persona || "Sin nombre";
+    const meta = document.createElement("span");
+    const partes = [label(f), turnoDeFeature(f), edadAlumno(p.fecha_nacimiento),
+      window.CalificacionesApp ? window.CalificacionesApp.etiquetaSobreedad(p.fecha_nacimiento, p.curso, anio) : ""];
+    meta.textContent = partes.filter(Boolean).join(" · ");
+    boton.append(nombre, meta);
+    boton.addEventListener("click", () => activarAlumno(p));
+    contenedor.appendChild(boton);
+  });
 }
 
 function setupStatsToggle() {
@@ -669,7 +798,8 @@ function setupSplitter() {
 }
 
 function filtersActive() {
-  return !!(idsSalidaActiva || $("search").value.trim() || $("grade").value || $("location").value);
+  return !!(idsSalidaActiva || $("search").value.trim() || $("grade").value || $("location").value ||
+    filtrosStatsActivos());
 }
 
 function refrescarFiltroSalida() {
@@ -704,6 +834,8 @@ function clearFilters() {
   $("search").value = "";
   $("grade").value = "";
   $("location").value = "";
+  ["statsTurno", "statsGrado", "statsCurso", "statsSobreedad"].forEach(id => { if ($(id)) $(id).value = ""; });
+  if ($("filterSobreedad")) $("filterSobreedad").checked = false;
   idsSalidaActiva = null;
   nombreSalidaActiva = "";
   refrescarFiltroSalida();
@@ -1099,6 +1231,147 @@ function sobreedadAlumno(fecha, grado) {
   return window.CalificacionesApp ? window.CalificacionesApp.aniosSobreedad(fecha, grado, schoolYear || new Date().getFullYear()) : null;
 }
 
+function turnoDeCurso(curso, division) {
+  const div = String(division || "").toUpperCase();
+  return div === "A" || div === "B" ? "TM" : div === "C" || div === "D" ? "TT" : "";
+}
+
+function turnoDeFeature(f) {
+  const p = (f && f.properties) || {};
+  return turnoDeCurso(p.curso, p.division);
+}
+
+function clasificacionSobreedad(f) {
+  const p = (f && f.properties) || {};
+  const anios = sobreedadAlumno(p.fecha_nacimiento, p.curso);
+  if (anios === null || anios === undefined) return "";
+  return anios > 0 ? "con" : "sin";
+}
+
+function valorFiltroStats(id) {
+  const el = $(id);
+  return el ? el.value : "";
+}
+
+function filtrosStatsActivos() {
+  return !!(valorFiltroStats("statsTurno") || valorFiltroStats("statsGrado") ||
+    valorFiltroStats("statsCurso") || valorFiltroStats("statsSobreedad"));
+}
+
+const CAMPOS_EXPORTACION_APP = [["Alumno", "nombre_persona"], ["Número de alumno", "numero_alumno"],
+  ["DNI", "dni"], ["Fecha de nacimiento", "fecha_nacimiento"], ["Edad al 30/6", "edad_escolar"],
+  ["Sobreedad (años)", "sobreedad"], ["Curso", "curso"], ["División", "division"],
+  ["Domicilio", "direccion_texto"], ["Responsable", "referente_familiar"],
+  ["Nacionalidad responsable", "responsable_nacionalidad"],
+  ["Actividad responsable", "responsable_actividad"], ["Teléfono", "telefono_contacto_familia"],
+  ["Observaciones", "observaciones"]];
+
+function cargarScriptExportacion(src) {
+  return new Promise((resolve, reject) => {
+    const existente = document.querySelector('script[data-export-src="' + src + '"]');
+    if (existente) { resolve(); return; }
+    const script = document.createElement("script");
+    script.src = src;
+    script.dataset.exportSrc = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("No se pudo cargar " + src));
+    document.head.appendChild(script);
+  });
+}
+
+async function asegurarExcelApp() {
+  if (window.ExcelApp && window.XLSX) return window.ExcelApp;
+  await cargarScriptExportacion("vendor/xlsx.full.min.js");
+  await cargarScriptExportacion("nucleo/excel.js?v=3");
+  if (!window.ExcelApp) throw new Error("No está disponible el exportador de Excel.");
+  return window.ExcelApp;
+}
+
+function leerBlobBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function exportarSeleccionExcel(featuresSeleccionados, etiqueta) {
+  const lista = (featuresSeleccionados || []).slice().sort(compareBySurname);
+  if (!lista.length) {
+    status("No hay alumnos con los filtros elegidos para exportar.");
+    return;
+  }
+  try {
+    const ExcelApp = await asegurarExcelApp();
+    const anio = schoolYear || new Date().getFullYear();
+    const headers = CAMPOS_EXPORTACION_APP.map(([rotulo]) => rotulo)
+      .concat(["Latitud", "Longitud", "Datos originales JSON", "Permanece en el grado", "Año lectivo"]);
+    const grupos = new Map();
+    for (const feature of lista) {
+      const p = feature.properties || {};
+      const curso = String(p.curso || "").trim();
+      const division = String(p.division || "").trim().toUpperCase();
+      const coords = (feature.geometry || {}).coordinates || [null, null];
+      const clave = curso && division ? curso + "-" + division : "sin-curso";
+      if (!grupos.has(clave)) grupos.set(clave, { curso, division, filas: [] });
+      const fila = [];
+      for (const [, campo] of CAMPOS_EXPORTACION_APP) {
+        if (campo === "edad_escolar") {
+          const edad = window.CalificacionesApp ? window.CalificacionesApp.edadEscolar(p.fecha_nacimiento, anio) : null;
+          fila.push(edad === null || edad === undefined ? "" : edad);
+        } else if (campo === "sobreedad") {
+          const anios = sobreedadAlumno(p.fecha_nacimiento, p.curso);
+          fila.push(anios === null || anios === undefined ? "" : anios);
+        } else {
+          fila.push(String(p[campo] == null ? "" : p[campo]));
+        }
+      }
+      fila.push(coords[1], coords[0],
+        JSON.stringify(p.datos_excel_origen || p.excel_maestro || {}),
+        p.permanencia === true ? "Sí" : "", anio);
+      grupos.get(clave).filas.push({ nombre: String(p.nombre_persona || ""), fila });
+    }
+    const orden = (uno, otro) => (Number(uno.curso) || 99) - (Number(otro.curso) || 99) ||
+      uno.division.localeCompare(otro.division, "es") || uno.curso.localeCompare(otro.curso, "es");
+    const hojas = Array.from(grupos.values()).sort(orden).map(grupo => ({
+      headers,
+      titulo: grupo.curso && grupo.division ? grupo.curso + "° " + grupo.division : "Sin curso",
+      filas: grupo.filas
+        .sort((uno, otro) => uno.nombre.localeCompare(otro.nombre, "es", { sensitivity: "base" }))
+        .map(item => item.fila)
+    }));
+    if (!hojas.length) hojas.push({ headers, titulo: "Alumnos", filas: [] });
+    if (window.CalificacionesApp && typeof window.CalificacionesApp.hojasExcel === "function") {
+      const alumnosNotas = lista.map(feature => {
+        const p = feature.properties || {};
+        return { nombre: p.nombre_persona, dni: p.dni || p.alumno_cuil,
+          grado: p.curso, division: p.division, calificaciones: p.calificaciones };
+      });
+      window.CalificacionesApp.hojasExcel(alumnosNotas, anio).forEach(hoja => hojas.push(hoja));
+    }
+    const contenido = ExcelApp.escribirLibro(hojas);
+    const tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const blob = new Blob([contenido], { type: tipo });
+    const limpio = normalizarBusqueda(etiqueta).replace(/\s+/g, "-") || "seleccion";
+    const nombre = "LA39-" + anio + "-" + limpio + ".xlsx";
+    if (window.AndroidApp && typeof window.AndroidApp.guardarArchivo === "function") {
+      window.AndroidApp.guardarArchivo(nombre, tipo, await leerBlobBase64(blob));
+    } else {
+      const url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url;
+      link.download = nombre;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    status("Excel exportado: " + nombre + " (" + lista.length + " alumnos).");
+  } catch (error) {
+    status("No se pudo exportar el Excel: " + error.message);
+  }
+}
+
 function actualizarEdadAlumno(nacimiento) {
   const input = $("edadAlumno");
   if (!input) return;
@@ -1130,7 +1403,7 @@ function render() {
   $("resultCount").textContent = "Mostrando " + students.length + " de " + total.length +
     " alumnos · " + shownLocated + " en el mapa";
   $("clearFilters").hidden = !filtersOn;
-  renderGradeStats();
+  renderGradeStats(students);
   $("list").textContent = "";
   pointLayer.clearLayers();
   students.forEach(f => {
@@ -1511,11 +1784,39 @@ $("form").addEventListener("input", event => {
     $("locationHelp").textContent = "Ingresá ambas coordenadas y presioná «Guardar ubicación manual».";
   }
 });
-["grade", "location"].forEach(id => $(id).addEventListener("change", () => {
+["location"].forEach(id => $(id).addEventListener("change", () => {
   render();
   mostrarListaArriba();
   programarEncuadre();
 }));
+$("grade").addEventListener("change", () => {
+  const curso = $("statsCurso");
+  if (curso && curso.value !== $("grade").value) curso.value = $("grade").value;
+  render();
+  mostrarListaArriba();
+  programarEncuadre();
+});
+["statsTurno", "statsGrado", "statsCurso", "statsSobreedad"].forEach(id => {
+  const select = $(id);
+  if (!select) return;
+  select.addEventListener("change", () => {
+    if (id === "statsCurso" && $("grade").value !== select.value) $("grade").value = select.value;
+    if (id === "statsSobreedad" && $("filterSobreedad")) $("filterSobreedad").checked = select.value === "con";
+    render();
+    mostrarListaArriba();
+    programarEncuadre();
+  });
+});
+const checkSobreedad = $("filterSobreedad");
+if (checkSobreedad) {
+  checkSobreedad.addEventListener("change", () => {
+    const sel = $("statsSobreedad");
+    if (sel) sel.value = checkSobreedad.checked ? "con" : (sel.value === "con" ? "" : sel.value);
+    render();
+    mostrarListaArriba();
+    programarEncuadre();
+  });
+}
 $("search").addEventListener("input", () => {
   render();
   mostrarListaArriba();
@@ -2530,9 +2831,7 @@ $("salirApp").onclick = async () => {
 $("exportGrade").onclick = () => {
   const grade = $("grade").value;
   if (!grade) { status("Elegí un grado para descargar su Excel."); return; }
-  const ruta = "/api/exportar.xlsx?grado=" + encodeURIComponent(grade);
-  if (ApiApp.local) ApiApp.descargar(ruta).catch(error => status("No se pudo exportar: " + error.message));
-  else location.href = ruta;
+  exportarSeleccionExcel(visibleStudents(), gradeLabel(grade));
 };
 
 map.on("moveend", loadStreets);
