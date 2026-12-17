@@ -835,7 +835,6 @@ function clearFilters() {
   $("grade").value = "";
   $("location").value = "";
   ["statsTurno", "statsGrado", "statsCurso", "statsSobreedad"].forEach(id => { if ($(id)) $(id).value = ""; });
-  if ($("filterSobreedad")) $("filterSobreedad").checked = false;
   idsSalidaActiva = null;
   nombreSalidaActiva = "";
   refrescarFiltroSalida();
@@ -1801,22 +1800,11 @@ $("grade").addEventListener("change", () => {
   if (!select) return;
   select.addEventListener("change", () => {
     if (id === "statsCurso" && $("grade").value !== select.value) $("grade").value = select.value;
-    if (id === "statsSobreedad" && $("filterSobreedad")) $("filterSobreedad").checked = select.value === "con";
     render();
     mostrarListaArriba();
     programarEncuadre();
   });
 });
-const checkSobreedad = $("filterSobreedad");
-if (checkSobreedad) {
-  checkSobreedad.addEventListener("change", () => {
-    const sel = $("statsSobreedad");
-    if (sel) sel.value = checkSobreedad.checked ? "con" : (sel.value === "con" ? "" : sel.value);
-    render();
-    mostrarListaArriba();
-    programarEncuadre();
-  });
-}
 $("search").addEventListener("input", () => {
   render();
   mostrarListaArriba();

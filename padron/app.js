@@ -616,6 +616,25 @@
     });
   }
 
+  function renderStatsListaAlumnos(lista) {
+    const contenedor = $("statsListaAlumnos");
+    if (!contenedor) return;
+    if ($("statsListaResumen")) $("statsListaResumen").textContent =
+      lista.length + (lista.length === 1 ? " alumno" : " alumnos");
+    contenedor.textContent = "";
+    const fragmento = document.createDocumentFragment();
+    lista.slice().sort(compararAlumnos).forEach(alumno => {
+      const boton = crear("button", "stats-alumno");
+      boton.type = "button";
+      boton.dataset.id = alumno.id;
+      boton.appendChild(crear("strong", null, alumno.nombre));
+      boton.appendChild(crear("span", null, T.etiquetaCurso(alumno.grado, alumno.division)));
+      boton.addEventListener("click", () => abrirFicha(alumno.id));
+      fragmento.appendChild(boton);
+    });
+    contenedor.appendChild(fragmento);
+  }
+
     function renderEstadisticas() {
     const lista = alumnosEstadisticas();
     const total = lista.length;
@@ -682,6 +701,7 @@
       tarjetas.appendChild(tarjeta);
     });
 
+    renderStatsListaAlumnos(lista);
     renderTarjetasCurso(lista);
     renderTarjetasResumen(lista, sexoDeAlumno);
 
