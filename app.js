@@ -248,6 +248,8 @@ async function loadData(keepSelection = false) {
   if (!keepSelection) selectedId = null;
   else if (selectedId && !selectedFeature()) selectedId = null;
   render();
+  const seleccionado = selectedFeature();
+  actualizarEdadAlumno(seleccionado ? seleccionado.properties.fecha_nacimiento : "");
 }
 
 let temporizadorEncuadre = null;
@@ -1089,6 +1091,21 @@ $("emptyTrash").onclick = async () => {
 const ETIQUETAS_SEXO = { "": "Sin marcar", M: "Mujer", V: "Varón", MT: "Mujer trans/travesti",
   VT: "Varón trans/masculinidad trans", NB: "No binario", O: "Otra", ND: "No desea responder" };
 
+function edadAlumno(fecha) {
+  return window.CalificacionesApp ? window.CalificacionesApp.etiquetaEdad(fecha, schoolYear || new Date().getFullYear()) : "";
+}
+
+function actualizarEdadAlumno(nacimiento) {
+  const input = $("edadAlumno");
+  if (!input) return;
+  const anio = schoolYear || new Date().getFullYear();
+  const texto = edadAlumno(nacimiento);
+  input.value = texto || "—";
+  input.title = texto
+    ? "Edad escolar al 30/6 del ciclo lectivo " + anio + " (Res. DGCyE 1057/14)."
+    : "Ingresá una fecha de nacimiento válida para calcular la edad.";
+}
+
 function render() {
   const students = visibleStudents();
   const total = features.filter(student);
@@ -1117,9 +1134,11 @@ function render() {
     chipGrado.className = "grado-chip";
     chipGrado.style.setProperty("--grado-color", colorGrado(p.curso));
     chipGrado.textContent = label(f);
+    const edadTexto = edadAlumno(p.fecha_nacimiento);
     info.append(
       p.numero_alumno ? "N.º " + p.numero_alumno + " · " : "",
       chipGrado,
+      edadTexto ? " · " + edadTexto : "",
       (p.permanencia === true ? " · Permanece" : "") +
       (duplicates.has(normalizedDni(p)) ? " · DNI repetido: revisar" : "") + " · " +
       locationStatus + (p.direccion_texto ? " · " + p.direccion_texto : ""));
@@ -1211,6 +1230,7 @@ function selectStudent(id) {
   const feature = selectedFeature(), p = feature.properties;
   $("form").hidden = false;
   fields.forEach(name => { $("form").elements[name].value = p[name] || ""; });
+  actualizarEdadAlumno(p.fecha_nacimiento);
   const duplicate = duplicateDniGroups().has(normalizedDni(p));
   $("duplicateDni").hidden = !duplicate;
   $("duplicateDni").textContent = duplicate ? "Este DNI también figura en otra ficha. Revisalo y corregilo cuando corresponda." : "";
@@ -1445,6 +1465,7 @@ $("newStudent").onclick = () => {
   selectedId = null; pendingPoint = null; dirty = false; fichaDirty = false; setPicking(false); clearPreview();
   $("locationHelp").textContent = "Alumno nuevo: elegí un punto y usá «Guardar ficha y ubicación».";
   $("form").reset(); $("form").hidden = false;
+  actualizarEdadAlumno("");
   $("duplicateDni").hidden = true; $("duplicateDni").textContent = "";
   $("form").elements.grado.value = $("grade").value;
   renderCalificaciones(null);
@@ -1456,6 +1477,7 @@ $("newStudent").onclick = () => {
 $("form").addEventListener("input", event => {
   dirty = true;
   if (fields.includes(event.target.name) || event.target.name === "grado" || event.target.name === "permanencia") fichaDirty = true;
+  if (event.target.name === "fecha_nacimiento") actualizarEdadAlumno(event.target.value);
   if (event.target.id === "address") {
     addressChanged();
     interpretAddress();

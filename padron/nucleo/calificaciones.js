@@ -418,11 +418,40 @@
     ];
   }
 
+  // Edad escolar PBA: se consigna la edad cumplida al 30/6 del ciclo lectivo
+  // y se mantiene fija durante todo el año (Res. DGCyE 1057/14; Manual ABC).
+  function edadEscolar(nacimiento, anio) {
+    let anioNac, mes, dia;
+    const texto = String(nacimiento === null || nacimiento === undefined ? "" : nacimiento).trim();
+    let m = texto.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if (m) {
+      anioNac = +m[1]; mes = +m[2]; dia = +m[3];
+    } else {
+      m = texto.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
+      if (!m) return null;
+      dia = +m[1]; mes = +m[2]; anioNac = +m[3];
+      if (anioNac < 100) anioNac += 2000;
+    }
+    if (anioNac < 1900 || mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+    const fecha = new Date(Date.UTC(anioNac, mes - 1, dia));
+    if (fecha.getUTCFullYear() !== anioNac || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return null;
+    const cicloNum = Number(anio);
+    const ciclo = Number.isInteger(cicloNum) && cicloNum >= 1900 && cicloNum <= 2200 ? cicloNum : new Date().getFullYear();
+    if (anioNac > ciclo || (anioNac === ciclo && (mes > 6 || (mes === 6 && dia > 30)))) return null;
+    const edad = ciclo - anioNac - ((mes > 6 || (mes === 6 && dia > 30)) ? 1 : 0);
+    return edad >= 0 && edad <= 30 ? edad : null;
+  }
+
+  function etiquetaEdad(nacimiento, anio) {
+    const edad = edadEscolar(nacimiento, anio);
+    return edad === null ? "" : edad + (edad === 1 ? " año" : " años");
+  }
+
   return {
     AREAS, CONCEPTUAL, NUMERICA, SIGLAS_INTENSIFICACION, OBSERVACIONES,
     esSegundoCiclo, areasParaGrado, escalaParaGrado,
     normalizarRegistro, normalizarMapa, registroVacio,
     promedioMateria, promedioGeneral, formatearPromedio,
-    crearSeccion, hojasExcel
+    crearSeccion, hojasExcel, edadEscolar, etiquetaEdad
   };
 });

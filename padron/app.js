@@ -379,7 +379,11 @@
     const dni = crear("span", "dato" + (alumno.dni ? "" : " falta"), alumno.dni ? T.formatearDni(alumno.dni) : "Sin DNI");
     const direccion = crear("span", "dato direccion" + (alumno.direccion ? "" : " falta"), alumno.direccion || "Sin dirección");
     if (alumno.direccion) direccion.title = alumno.direccion;
-    meta.append(dni, crear("span", "separador", "·"), direccion);
+    const edadTexto = window.CalificacionesApp
+      ? window.CalificacionesApp.etiquetaEdad(alumno.nacimiento, datos.anio || new Date().getFullYear()) : "";
+    meta.append(dni);
+    if (edadTexto) meta.append(crear("span", "separador", "·"), crear("span", "dato", edadTexto));
+    meta.append(crear("span", "separador", "·"), direccion);
     caja.appendChild(meta);
     const familiares = (alumno.familiares || []).map(vinculo => {
       const otro = datos.alumnos.find(item => String(item.personaId || "") === String(vinculo.id || ""));
@@ -996,6 +1000,17 @@
     calificacionesActual = seccion;
   }
 
+  function actualizarEdadAlumno(nacimiento) {
+    const campo = $("campoEdad");
+    if (!campo) return;
+    const anio = datos.anio || new Date().getFullYear();
+    const texto = window.CalificacionesApp ? window.CalificacionesApp.etiquetaEdad(nacimiento, anio) : "";
+    campo.value = texto || "—";
+    campo.title = texto
+      ? "Edad escolar al 30/6 del ciclo lectivo " + anio + " (Res. DGCyE 1057/14)."
+      : "Ingresá una fecha de nacimiento válida para calcular la edad.";
+  }
+
   function abrirFicha(id) {
     const alumno = id ? datos.alumnos.find(item => item.id === id) : null;
     alumnoEditando = alumno || null;
@@ -1010,6 +1025,7 @@
       $("campoNombre").value = alumno.nombre;
       $("campoDni").value = T.formatearDni(alumno.dni);
       $("campoNacimiento").value = alumno.nacimiento || "";
+      actualizarEdadAlumno(alumno.nacimiento);
       $("campoGrado").value = alumno.grado;
       $("campoDivision").value = alumno.division;
       $("campoDireccion").value = alumno.direccion;
@@ -1027,6 +1043,7 @@
       $("btnEliminar").classList.add("oculto");
     }
     resetEliminar();
+    if (!alumno) actualizarEdadAlumno("");
     $("nuevaEtiqueta").value = "";
     renderEtiquetasFicha();
     renderCalificaciones(alumno);
@@ -2037,6 +2054,8 @@
     $("exportarTodoDatos").addEventListener("click", exportarTodo);
 
     $("formAlumno").addEventListener("submit", guardarAlumno);
+    ["input", "change"].forEach(evento => $("campoNacimiento").addEventListener(evento,
+      () => actualizarEdadAlumno($("campoNacimiento").value)));
     $("campoGrado").addEventListener("change", () => {
       if (calificacionesActual) calificacionesActual.cambiarGrado($("campoGrado").value);
     });

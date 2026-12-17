@@ -269,6 +269,9 @@
           <label class="campo">Fecha de nacimiento
             <input id="campoNacimiento" type="date">
           </label>
+          <label class="campo">Edad al 30/6
+            <input id="campoEdad" type="text" readonly tabindex="-1" placeholder="—">
+          </label>
           <label class="campo">Grado
             <select id="campoGrado">
               <option value="1">1°</option><option value="2">2°</option><option value="3">3°</option>
@@ -478,11 +481,11 @@
         "vendor/xlsx.full.min.js",
         "nucleo/texto.js?v=2",
         "nucleo/almacen.js",
-        "nucleo/calificaciones.js?v=1",
-        "nucleo/excel.js?v=3",
+        "nucleo/calificaciones.js?v=2",
+        "nucleo/excel.js?v=4",
         "nucleo/actualizacion.js?v=2",
         "nucleo/integracion.js?v=3",
-        "app.js?v=22"
+        "app.js?v=23"
       ];
       for (var i = 0; i < lista.length; i++) {
         await new Promise(function(resolver, rechazar) {

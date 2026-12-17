@@ -141,7 +141,7 @@
           <ul id="familiaVinculos" class="familia-vinculos"></ul>
         </div>
         <div class="grade-move" id="gradeMove"><button type="button" id="moveGrade" disabled>Trasladar al grado seleccionado</button><span id="moveGradeHelp" class="hint">Seleccioná un alumno guardado para trasladarlo.</span></div>
-        <div class="row"><label>Fecha de nacimiento<input name="fecha_nacimiento" placeholder="dd/mm/aaaa"></label><label>DNI<input name="dni" inputmode="numeric"></label></div>
+        <div class="row"><label>Fecha de nacimiento<input name="fecha_nacimiento" placeholder="dd/mm/aaaa"></label><label>DNI<input name="dni" inputmode="numeric"></label><label>Edad al 30/6<input id="edadAlumno" readonly tabindex="-1" placeholder="—"></label></div>
         <p id="duplicateDni" class="hint" role="status" hidden></p>
         <label>Domicilio<input name="direccion_texto" id="address"></label>
         <div class="actions"><button type="button" id="searchAddress">Buscar domicilio</button><button type="button" id="pickMap">Ubicar manualmente en el mapa</button></div>
@@ -399,6 +399,6 @@
   </dialog>
   <script src="leaflet/leaflet.js"></script>
   <script src="publicador.js?v=1"></script>
-  <script src="nucleo/arranque.js?v=27"></script>
+  <script src="nucleo/arranque.js?v=28"></script>
 </body>
 </html>
