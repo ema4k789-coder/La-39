@@ -428,8 +428,13 @@
       anioNac = +m[1]; mes = +m[2]; dia = +m[3];
     } else {
       m = texto.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
-      if (!m) return null;
-      dia = +m[1]; mes = +m[2]; anioNac = +m[3];
+      if (m) {
+        dia = +m[1]; mes = +m[2]; anioNac = +m[3];
+      } else {
+        m = texto.match(/^(\d{1,2})[-\/.](\d{4})$/);
+        if (!m) return null;
+        dia = 1; mes = +m[1]; anioNac = +m[2];
+      }
       if (anioNac < 100) anioNac += 2000;
     }
     if (anioNac < 1900 || mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;

@@ -36,7 +36,7 @@
         location.href = ruta;
       }
     };
-    await cargar("nucleo/calificaciones.js?v=3");
+    await cargar("nucleo/calificaciones.js?v=4");
     await cargar("app.js?v=36");
   }
 
@@ -85,7 +85,7 @@
 
   async function arrancarLocal() {
     aviso("Abriendo la app offline...");
-    await cargar("llaves.js?v=5");
+    await cargar("llaves.js?v=6");
     if (!window.PublicadorApp) await cargar("publicador.js?v=1");
     await cargar("acceso.js?v=5");
     await window.AccesoApp.preparar();
