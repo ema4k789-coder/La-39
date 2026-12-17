@@ -801,18 +801,18 @@
     const datosTarjetas = [
       { rotulo: "Matrícula general", valor: total, detalle: cursos + (cursos === 1 ? " curso" : " cursos") }
     ];
-    if (conteo.V) datosTarjetas.push({ rotulo: "Varones", valor: conteo.V, detalle: "TM " + conteo.TMV + " · TT " + conteo.TTV });
-    if (conteo.M) datosTarjetas.push({ rotulo: "Mujeres", valor: conteo.M, detalle: "TM " + conteo.TMM + " · TT " + conteo.TTM });
+    if (!statsFiltros.sexo.size && conteo.V) datosTarjetas.push({ rotulo: "Varones", valor: conteo.V, detalle: "TM " + conteo.TMV + " · TT " + conteo.TTV });
+    if (!statsFiltros.sexo.size && conteo.M) datosTarjetas.push({ rotulo: "Mujeres", valor: conteo.M, detalle: "TM " + conteo.TMM + " · TT " + conteo.TTM });
     datosTarjetas.push(
       { rotulo: "Turno mañana (TM)", valor: conteo.TM, detalle: "V " + conteo.TMV + " · M " + conteo.TMM },
       { rotulo: "Turno tarde (TT)", valor: conteo.TT, detalle: "V " + conteo.TTV + " · M " + conteo.TTM }
     );
-    if (conteo.otros) datosTarjetas.push({
+    if (!statsFiltros.sexo.size && conteo.otros) datosTarjetas.push({
       rotulo: "Otros géneros",
       valor: conteo.otros,
       detalle: Object.keys(otrosPorTipo).map(codigo => codigo + " " + otrosPorTipo[codigo]).join(" · ")
     });
-    if (conteo.sin) datosTarjetas.push({ rotulo: "Sin marcar", valor: conteo.sin, detalle: "Género pendiente" });
+    if (!statsFiltros.sexo.size && conteo.sin) datosTarjetas.push({ rotulo: "Sin marcar", valor: conteo.sin, detalle: "Género pendiente" });
     datosTarjetas.forEach(dato => {
       const tarjeta = crear("div", "tarjeta-stat");
       tarjeta.appendChild(crear("span", "rotulo", dato.rotulo));
@@ -866,10 +866,12 @@
       card.appendChild(crear("p", "grado-divisiones", subtitulo));
       const dl = crear("dl", "grado-datos");
       const filas = [["Sobreedad", r.sobreedad, totalBase]];
-      if (r.V) filas.push(["Varones", r.V, r.total]);
-      if (r.M) filas.push(["Mujeres", r.M, r.total]);
-      if (r.otros) filas.push(["Otros géneros", r.otros, r.total]);
-      if (r.sin) filas.push(["Sin marcar", r.sin, r.total]);
+      if (!statsFiltros.sexo.size) {
+        if (r.V) filas.push(["Varones", r.V, r.total]);
+        if (r.M) filas.push(["Mujeres", r.M, r.total]);
+        if (r.otros) filas.push(["Otros géneros", r.otros, r.total]);
+        if (r.sin) filas.push(["Sin marcar", r.sin, r.total]);
+      }
       filas.forEach(([rotulo, cantidad, denominador]) => {
         const grupo = crear("div");
         grupo.appendChild(crear("dt", null, rotulo));
@@ -888,10 +890,12 @@
     };
     const subtituloTurnos = r => "Turno: TM " + r.TM + " · TT " + r.TT;
     const agregar = (titulo, tarjetas) => {
+      const visibles = tarjetas.filter(Boolean);
+      if (!visibles.length) return;
       const grupo = crear("div", "grupo-fichas");
       grupo.appendChild(crear("h4", "subtitulo-fichas", titulo));
       const grilla = crear("div", "grilla-grados");
-      tarjetas.forEach(card => grilla.appendChild(card));
+      visibles.forEach(card => grilla.appendChild(card));
       grupo.appendChild(grilla);
       contenedor.appendChild(grupo);
     };
@@ -904,6 +908,7 @@
       };
       const alumnos = lista.filter(esDelCiclo);
       const r = calcular(alumnos);
+      if (!r.total) return null;
       return tarjeta(titulo, rango + " · " + subtituloTurnos(r), r, base.filter(esDelCiclo).length);
     }));
     agregar("Por turno", [
@@ -912,12 +917,15 @@
     ].map(([codigo, titulo, subtitulo]) => {
       const esDelTurno = alumno => turnoDe(alumno) === codigo;
       const alumnos = lista.filter(esDelTurno);
-      return tarjeta(titulo, subtitulo, calcular(alumnos), base.filter(esDelTurno).length);
+      const r = calcular(alumnos);
+      if (!r.total) return null;
+      return tarjeta(titulo, subtitulo, r, base.filter(esDelTurno).length);
     }));
     agregar("Por grado", GRADOS.map(grado => {
       const esDelGrado = alumno => String(alumno.grado) === grado;
       const alumnos = lista.filter(esDelGrado);
       const r = calcular(alumnos);
+      if (!r.total) return null;
       return tarjeta(grado + "° grado", subtituloTurnos(r), r, base.filter(esDelGrado).length);
     }));
   }
@@ -962,10 +970,12 @@
 
       const datosCurso = crear("dl", "grado-datos");
       const filas = [];
-      if (varones) filas.push(["Varones", varones]);
-      if (mujeres) filas.push(["Mujeres", mujeres]);
-      if (otros) filas.push(["Otros géneros", otros]);
-      if (sinMarcar) filas.push(["Sin marcar", sinMarcar]);
+      if (!statsFiltros.sexo.size) {
+        if (varones) filas.push(["Varones", varones]);
+        if (mujeres) filas.push(["Mujeres", mujeres]);
+        if (otros) filas.push(["Otros géneros", otros]);
+        if (sinMarcar) filas.push(["Sin marcar", sinMarcar]);
+      }
       filas.push(["DNI", alumnos.filter(alumno => alumno.dni).length]);
       filas.push(["Ficha completa", completos]);
       filas.forEach(([rotulo, cantidad]) => {
