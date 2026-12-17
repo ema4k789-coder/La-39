@@ -297,6 +297,17 @@ window.MapaApp = {
   alMostrar: alMostrarMapa,
   encuadrar: () => encuadrarPuntos(false),
   refrescar: () => loadData(true),
+  abrirAlumno: async id => {
+    if (window.CambiarPanel) window.CambiarPanel("mapa");
+    await loadData(true);
+    const feature = features.find(f => f.properties && String(f.properties.persona_id) === String(id));
+    if (!feature) return false;
+    selectStudent(String(id));
+    if (String(selectedId) !== String(id)) return false;
+    enfocarPunto(feature);
+    if (typeof openStudentDialog === "function") openStudentDialog();
+    return true;
+  },
   sexos: () => {
     const mapa = {};
     for (const f of features) {
@@ -2303,15 +2314,12 @@ $("mergeUpdate").onclick = () => enviarActualizacion(true);
 function renderYear() {
   $("yearValue").value = schoolYear ? String(schoolYear) : "";
   $("yearCurrent").textContent = schoolYear
-    ? "Año en curso: " + schoolYear + " · Año guardado en la Memoria: " + (graduationYear || schoolYear) + "."
+    ? "Año en curso: " + schoolYear + ". Cada año lectivo tiene sus propios datos."
     : "Todavía no se cargó el año lectivo.";
-  const pending = !!schoolYear && !!graduationYear && schoolYear > graduationYear;
-  $("yearNextInfo").textContent = pending
-    ? "El año " + schoolYear + " ya está abierto. Antes de abrir otro, promocioná los grupos para guardar el año " + graduationYear + " completo en la Memoria."
-    : schoolYear
-      ? "Se abrirá el año " + (schoolYear + 1) + " y los grados se mantienen hasta que apliques la Promoción. La promoción guardará el año " + (graduationYear || schoolYear) + " completo en la Memoria (todos los alumnos con su grado)."
-      : "Primero establecé el año en curso.";
-  $("openNextYear").disabled = !schoolYear || pending;
+  $("yearNextInfo").textContent = schoolYear
+    ? "Se abrirá el año " + (schoolYear + 1) + ". Si ese año no fue promocionado ni cargado, se muestra vacío; el año " + schoolYear + " queda guardado tal cual está."
+    : "Primero establecé el año en curso.";
+  $("openNextYear").disabled = !schoolYear;
 }
 
 async function saveYear(nuevo, mensaje) {
@@ -2321,9 +2329,14 @@ async function saveYear(nuevo, mensaje) {
     revision = result.revision;
     schoolYear = Number(result.anio) || schoolYear;
     graduationYear = Number(result.anio_egreso) || schoolYear;
+    dirty = false; fichaDirty = false; pendingPoint = null; selectedId = null;
+    $("form").hidden = true;
+    if (typeof clearPreview === "function") clearPreview();
+    await loadData();
     updateYearLabel(); renderYear();
     $("yearStatus").textContent = mensaje + " Año en curso: " + schoolYear +
-      (result.respaldo ? " · Respaldo: " + result.respaldo : " · Sin cambios en los datos.");
+      " (" + (Number(result.alumnos) || 0) + " alumnos)" +
+      (result.respaldo ? " · Respaldo: " + result.respaldo : "");
   } catch (error) { $("yearStatus").textContent = "No se pudo guardar el año: " + error.message; }
 }
 
@@ -2338,14 +2351,13 @@ $("saveYear").onclick = () => {
     $("yearStatus").textContent = "Ingresá un año entre 2000 y 2100."; return;
   }
   if (nuevo === schoolYear) { $("yearStatus").textContent = "El año en curso ya es " + schoolYear + "."; return; }
-  const extra = nuevo < graduationYear ? " También se ajustará el año de egresos pendientes a " + nuevo + "." : "";
-  if (!confirm("Se establecerá " + nuevo + " como año lectivo en curso." + extra + " Se guarda un respaldo. ¿Continuar?")) return;
+  if (!confirm("Se cambiará al año lectivo " + nuevo + ". Cada año es independiente: si el año " + nuevo + " no fue promocionado ni cargado, se verá vacío. Se guarda un respaldo. ¿Continuar?")) return;
   saveYear(nuevo, "Año establecido.");
 };
 $("openNextYear").onclick = () => {
   if (!$("openNextYear").disabled) {
     if (!confirm("Se abrirá el año lectivo " + (schoolYear + 1) +
-        ". Los grados no cambian hasta que promociones y se guarda un respaldo. ¿Continuar?")) return;
+        ". Si ese año no fue promocionado ni cargado, se verá vacío; el año " + schoolYear + " queda guardado. Se guarda un respaldo. ¿Continuar?")) return;
     saveYear(schoolYear + 1, "Año nuevo abierto.");
   }
 };
@@ -2359,7 +2371,7 @@ function promotionPlan() {
     if (!Number.isInteger(course) || course < 1 || course > 6) { sinGrado++; return; }
     const row = rows[course - 1];
     row.alumnos++;
-    if (f.properties.permanencia === true) row.permanecen++;
+    if (course !== 1 && f.properties.permanencia === true) row.permanecen++;
     else row.promueven++;
   });
   const pasan = rows.slice(0, 5).reduce((total, row) => total + row.promueven, 0);
@@ -2370,7 +2382,7 @@ function promotionPlan() {
 
 function renderPromotion() {
   const plan = promotionPlan(), box = $("promotionSummary");
-  const anioEgreso = graduationYear || schoolYear;
+  const anioEgreso = schoolYear || graduationYear;
   box.textContent = "";
   const intro = document.createElement("p");
   intro.className = "hint";
@@ -2425,11 +2437,12 @@ $("applyPromotion").onclick = async () => {
   if (dirty || fichaDirty) {
     $("promotionStatus").textContent = "Guardá o descartá la ficha antes de promocionar."; return;
   }
+  const anioActual = schoolYear || graduationYear;
   const resumen = "Se promoverán " + plan.alumnos + " alumnos: " + plan.pasan + " pasan de grado, " +
-    plan.permanecen + " permanecen y " + plan.egresan + " de 6.° pasan a la memoria " +
-    (graduationYear || schoolYear) + ". Además se guardará el año completo (" + plan.alumnos +
-    " alumnos con su grado actual) en la Memoria del año " + (graduationYear || schoolYear) +
-    " y el año nuevo comenzará solo con los promovidos. Se guardará un respaldo antes de aplicar los cambios. ¿Continuar?";
+    plan.permanecen + " permanecen y " + plan.egresan + " de 6.° pasan a la memoria " + anioActual +
+    ". Además se guardará el año completo (" + plan.alumnos + " alumnos con su grado actual) en la Memoria del año " +
+    anioActual + " y el año " + (anioActual + 1) + " comenzará solo con los promovidos; el año " +
+    anioActual + " queda guardado intacto. Se guardará un respaldo antes de aplicar los cambios. ¿Continuar?";
   if (!confirm(resumen)) return;
   $("applyPromotion").disabled = true;
   $("promotionStatus").textContent = "Promoviendo grupos...";

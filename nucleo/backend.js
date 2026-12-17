@@ -646,24 +646,29 @@
         }
         const estado = await cargarEstado();
         await comprobarRevision(payload.revision, estado.revision);
-        const actual = estado.anio, egreso = estado.anio_egreso;
-        if (nuevo > egreso + 1) {
-          throw new Error("Primero promocioná los grupos del año " + egreso + ".");
-        }
+        const actual = estado.anio;
         if (nuevo === actual) {
-          return { anio: actual, anio_egreso: egreso, revision: estado.revision, respaldo: "" };
+          return { anio: actual, anio_egreso: estado.anio_egreso, revision: estado.revision,
+            respaldo: "", alumnos: resumirDatos(estado.datos).alumnos };
         }
+        const anios = { ...(estado.anios || {}) };
+        anios[String(actual)] = estado.datos.features;
+        const features = Array.isArray(anios[String(nuevo)]) ? anios[String(nuevo)] : [];
+        const nuevosDatos = { ...estado.datos, features };
         const respaldo = await almacen.respaldar();
-        const nuevoEgreso = nuevo >= egreso ? egreso : nuevo;
-        const revision = await almacen.guardar(estado.revision, estado.datos,
-          { anio: nuevo, anio_egreso: nuevoEgreso });
-        return { anio: nuevo, anio_egreso: nuevoEgreso, revision, respaldo };
+        const revision = await almacen.guardar(estado.revision, nuevosDatos,
+          { anio: nuevo, anio_egreso: nuevo, anios });
+        return { anio: nuevo, anio_egreso: nuevo, revision, respaldo,
+          alumnos: resumirDatos(nuevosDatos).alumnos };
       },
 
       async promocion(payload) {
         payload = payload || {};
         const estado = await cargarEstado();
         await comprobarRevision(payload.revision, estado.revision);
+        const anioActual = estado.anio;
+        const anios = { ...(estado.anios || {}) };
+        anios[String(anioActual)] = JSON.parse(JSON.stringify(estado.datos.features));
         const activos = [], egresados = [];
         const cierre = estado.datos.features.filter(feature => Alumnos.student(feature))
           .map(feature => JSON.parse(JSON.stringify(feature)));
@@ -671,15 +676,16 @@
         for (const feature of estado.datos.features) {
           if (!Alumnos.student(feature)) { activos.push(feature); continue; }
           const props = feature.properties || {};
-          if (props.permanencia === true) {
+          const raw = String(props.curso || "").trim();
+          const course = /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+          if (course !== 1 && props.permanencia === true) {
             permanecen += 1;
             activos.push(feature);
             continue;
           }
-          const raw = String(props.curso || "").trim();
-          const course = /^\d+$/.test(raw) ? Number(raw) : NaN;
           if (course === 6) egresados.push(feature);
           else if (course >= 1 && course <= 5) {
+            if (course === 1) props.permanencia = false;
             props.curso = String(course + 1);
             promovidos += 1;
             activos.push(feature);
@@ -693,12 +699,13 @@
         if (!(promovidos || permanecen || egresados.length)) {
           throw new Error("No hay alumnos con grado válido para promocionar.");
         }
-        const anioActual = estado.anio, anioEgreso = estado.anio_egreso;
+        const nuevoAnio = anioActual + 1;
+        anios[String(nuevoAnio)] = activos;
         const respaldo = await almacen.respaldar();
         const momento = new Date().toISOString();
         const nuevosRegistros = [], vistos = new Set();
         for (const feature of cierre) {
-          const registro = registroDeFeature(feature, anioEgreso, momento);
+          const registro = registroDeFeature(feature, anioActual, momento);
           if (registro.persona_id && vistos.has(registro.persona_id)) continue;
           if (registro.persona_id) vistos.add(registro.persona_id);
           nuevosRegistros.push(registro);
@@ -706,16 +713,15 @@
         const clavesCierre = new Set(nuevosRegistros.filter(registro => registro.persona_id)
           .map(registro => registro.anio + "|" + registro.persona_id));
         const memoriaPrevia = (estado.memoria || []).filter(registro =>
-          !(registro.anio === anioEgreso && registro.persona_id &&
+          !(registro.anio === anioActual && registro.persona_id &&
             clavesCierre.has(registro.anio + "|" + registro.persona_id)));
-        const nuevoAnio = Math.max(anioActual, anioEgreso + 1);
         const revision = await almacen.guardar(estado.revision,
           { ...estado.datos, features: activos },
-          { anio: nuevoAnio, anio_egreso: nuevoAnio,
+          { anio: nuevoAnio, anio_egreso: nuevoAnio, anios,
             memoria: memoriaPrevia.concat(nuevosRegistros) });
         return { alumnos, promovidos, permanecen, egresados: egresados.length, sin_grado: sinGrado,
           memoria_guardados: nuevosRegistros.length,
-          anio_anterior: anioEgreso, anio_nuevo: nuevoAnio, anio_egreso: nuevoAnio,
+          anio_anterior: anioActual, anio_nuevo: nuevoAnio, anio_egreso: nuevoAnio,
           respaldo, revision };
       },
 

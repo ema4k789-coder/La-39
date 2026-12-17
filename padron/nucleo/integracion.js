@@ -324,5 +324,17 @@
     return lectura;
   }
 
-  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar, marcarSexo };
+  async function cambiarAnio(anio) {
+    const conector = api();
+    if (!conector) throw new Error("No hay conexión con la base del mapa.");
+    await cola.catch(() => {});
+    if (baseLista && pendiente) throw new Error("Guardá primero los cambios pendientes del padrón.");
+    const resultado = await conector.post("/api/anio", { revision, anio: Number(anio) });
+    revision = Number(resultado.revision) || revision;
+    const lectura = await cargar();
+    if (lectura && alRecibir) alRecibir(lectura);
+    return lectura;
+  }
+
+  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar, marcarSexo, cambiarAnio };
 })();

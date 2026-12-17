@@ -23,10 +23,13 @@
 
   function normalizarMeta(fuente) {
     const anio = Number(fuente && fuente.anio) || anioDelDia();
+    const anios = fuente && fuente.anios && typeof fuente.anios === "object" && !Array.isArray(fuente.anios)
+      ? clonar(fuente.anios) : {};
     return {
       anio,
       anio_egreso: Number(fuente && fuente.anio_egreso) || anio,
-      memoria: memoriaInicial(fuente && fuente.memoria)
+      memoria: memoriaInicial(fuente && fuente.memoria),
+      anios
     };
   }
 
@@ -119,14 +122,16 @@
               } else {
                 const meta = normalizarMeta(registro);
                 if (registro.anio !== meta.anio || registro.anio_egreso !== meta.anio_egreso ||
-                    !Array.isArray(registro.memoria)) {
+                    !Array.isArray(registro.memoria) || !registro.anios ||
+                    typeof registro.anios !== "object" || Array.isArray(registro.anios)) {
                   Object.assign(registro, meta);
                   store.put(registro);
                 }
               }
             }
             terminar({ revision: registro.revision, datos: registro.datos,
-              anio: registro.anio, anio_egreso: registro.anio_egreso, memoria: registro.memoria });
+              anio: registro.anio, anio_egreso: registro.anio_egreso, memoria: registro.memoria,
+              anios: registro.anios || {} });
           };
           request.onerror = () => fallar(request.error);
         });
@@ -160,7 +165,8 @@
             if (!registro) { fallar(new Error("No hay datos para respaldar.")); return; }
             const fecha = marcaTiempo();
             respaldos.put({ fecha, revision: registro.revision, datos: registro.datos,
-              anio: registro.anio, anio_egreso: registro.anio_egreso, memoria: registro.memoria });
+              anio: registro.anio, anio_egreso: registro.anio_egreso, memoria: registro.memoria,
+              anios: registro.anios || {} });
             const claves = respaldos.getAllKeys();
             claves.onsuccess = () => {
               const lista = claves.result.slice().sort();

@@ -31,6 +31,7 @@
   let estado = nuevoEstado("");
   let ultimoMensaje = null;
   let ocupado = false;
+  let calidad = { cargando: false, error: "", aviso: "", anio: null, alumnos: 0, conProblemas: 0, grupos: [], solicitud: 0 };
 
   function nuevoEstado(id) {
     return { id: id || "", hechos: {}, quitados: {}, notas: {}, datos: {}, propios: [] };
@@ -342,7 +343,7 @@
   function actualizarBadge() {
     const badge = document.getElementById("revisionBadge");
     if (!badge) return;
-    const pendientes = items().filter(activo).length;
+    const pendientes = items().filter(activo).length + (Number(calidad.conProblemas) || 0);
     badge.textContent = String(pendientes);
     badge.hidden = pendientes === 0;
   }
@@ -666,13 +667,211 @@
     render();
   }
 
-  function iniciar() {
-    const boton = document.querySelector('.panel-tab[data-panel="revision"]');
-    if (!window.REVISION_EP39) {
-      if (boton) boton.hidden = true;
+  function textoLimpio(valorCrudo) {
+    return String(valorCrudo == null ? "" : valorCrudo).trim();
+  }
+
+  function esFechaEstandar(texto) {
+    const partes = texto.split("/");
+    return partes.length === 3 && /^[0-9]{1,2}$/.test(partes[0]) &&
+      /^[0-9]{2}$/.test(partes[1]) && /^[0-9]{4}$/.test(partes[2]);
+  }
+
+  function esFechaMesAnio(texto) {
+    const partes = texto.split("/");
+    return partes.length === 2 && /^[0-9]{1,2}$/.test(partes[0]) && /^[0-9]{4}$/.test(partes[1]);
+  }
+
+  function esAlumnoCalidad(feature) {
+    const p = (feature && feature.properties) || {};
+    return p.es_alumno_central === true || p.rol === "alumno";
+  }
+
+  function problemasAlumno(feature, anio, duplicados) {
+    const p = feature.properties || {};
+    const problemas = [];
+    if (!textoLimpio(p.nombre_persona)) problemas.push("Falta nombre");
+    const dniRaw = textoLimpio(p.dni);
+    if (!dniRaw) {
+      problemas.push("Falta DNI");
+    } else {
+      const digitos = dniRaw.replace(/[^0-9]/g, "");
+      if (!digitos) problemas.push("DNI inválido: " + dniRaw);
+      else if (!/^[0-9]+$/.test(dniRaw)) problemas.push("DNI con formato incorrecto: " + dniRaw);
+      else if (digitos.length < 7 || digitos.length > 8) problemas.push("DNI con cantidad de dígitos rara: " + dniRaw);
+      const mismo = digitos ? duplicados.get(digitos) || [] : [];
+      if (mismo.length > 1) {
+        const otros = mismo.filter(o => o.id !== String(p.persona_id || ""));
+        problemas.push("DNI duplicado" + (otros.length ? " (también: " + otros.map(o => o.nombre || "sin nombre").join(", ") + ")" : ""));
+      }
+    }
+    const fechaRaw = textoLimpio(p.fecha_nacimiento);
+    if (!fechaRaw) {
+      problemas.push("Falta fecha de nacimiento");
+    } else {
+      if (!esFechaEstandar(fechaRaw)) {
+        problemas.push(esFechaMesAnio(fechaRaw)
+          ? "Fecha incompleta (MM/AAAA): " + fechaRaw
+          : "Formato de fecha no estándar (DD/MM/AAAA): " + fechaRaw);
+      }
+      if (window.CalificacionesApp && typeof window.CalificacionesApp.edadEscolar === "function" &&
+          window.CalificacionesApp.edadEscolar(fechaRaw, anio) === null) {
+        problemas.push("Fecha inválida: " + fechaRaw);
+      }
+    }
+    if (!textoLimpio(p.direccion_texto)) problemas.push("Falta domicilio");
+    const telefono = textoLimpio(p.telefono_contacto_familia);
+    if (!telefono) problemas.push("Falta teléfono");
+    else if (telefono.replace(/[^0-9]/g, "").length < 6) problemas.push("Teléfono incompleto o inválido: " + telefono);
+    if (!textoLimpio(p.referente_familiar)) problemas.push("Falta responsable");
+    if (!textoLimpio(p.sexo)) problemas.push("Falta sexo");
+    const cursoRaw = textoLimpio(p.curso);
+    const curso = /^[1-6]$/.test(cursoRaw) ? Number(cursoRaw) : NaN;
+    const division = textoLimpio(p.division).toUpperCase();
+    if (!Number.isInteger(curso)) problemas.push("Falta curso o curso inválido" + (cursoRaw ? ": " + cursoRaw : ""));
+    if (!/^[A-D]$/.test(division)) problemas.push("Falta división o división inválida" + (division ? ": " + division : ""));
+    const coords = feature.geometry && Array.isArray(feature.geometry.coordinates) ? feature.geometry.coordinates : null;
+    if (!coords || !Number.isFinite(Number(coords[0])) || !Number.isFinite(Number(coords[1]))) {
+      problemas.push("Sin ubicación en el mapa");
+    }
+    return { problemas, curso, division };
+  }
+
+  function construirCalidad(payload) {
+    const anio = Number(payload && payload.anio) || new Date().getFullYear();
+    const features = ((payload && payload.datos && payload.datos.features) || []).filter(esAlumnoCalidad);
+    const duplicados = new Map();
+    features.forEach(feature => {
+      const p = feature.properties || {};
+      const digitos = textoLimpio(p.dni).replace(/[^0-9]/g, "");
+      if (!digitos) return;
+      if (!duplicados.has(digitos)) duplicados.set(digitos, []);
+      duplicados.get(digitos).push({ id: String(p.persona_id || ""), nombre: textoLimpio(p.nombre_persona) });
+    });
+    const gruposMap = new Map();
+    let conProblemas = 0;
+    features.forEach(feature => {
+      const p = feature.properties || {};
+      const resultado = problemasAlumno(feature, anio, duplicados);
+      if (!resultado.problemas.length) return;
+      conProblemas += 1;
+      const cursoValido = Number.isInteger(resultado.curso);
+      const divisionValida = /^[A-D]$/.test(resultado.division);
+      const key = cursoValido && divisionValida ? resultado.curso + "|" + resultado.division : "sin";
+      const titulo = key === "sin" ? "Sin curso"
+        : resultado.curso + "° " + (resultado.division || "");
+      if (!gruposMap.has(key)) {
+        gruposMap.set(key, { key, titulo, curso: cursoValido ? resultado.curso : 99,
+          division: resultado.division || "", alumnos: [] });
+      }
+      gruposMap.get(key).alumnos.push({
+        id: String(p.persona_id || ""),
+        nombre: textoLimpio(p.nombre_persona) || "Sin nombre",
+        dni: textoLimpio(p.dni),
+        nacimiento: textoLimpio(p.fecha_nacimiento),
+        problemas: resultado.problemas
+      });
+    });
+    const grupos = Array.from(gruposMap.values()).sort((a, b) =>
+      a.curso - b.curso || a.division.localeCompare(b.division));
+    grupos.forEach(grupo => grupo.alumnos.sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+    return { anio, alumnos: features.length, conProblemas, grupos };
+  }
+
+  function renderCalidad() {
+    const resumen = document.getElementById("revisionCalidadResumen");
+    const lista = document.getElementById("revisionCalidadLista");
+    if (!resumen || !lista) return;
+    if (calidad.cargando && !calidad.grupos.length) {
+      resumen.innerHTML = '<p class="revision-resumen-texto">Revisando la base…</p>';
+      lista.innerHTML = "";
       return;
     }
+    if (calidad.error) {
+      resumen.innerHTML = '<p class="revision-estado error">' + esc(calidad.error) + '</p>' +
+        '<div class="revision-filtros"><button type="button" class="revision-boton" data-refrescar-calidad="1">Reintentar</button></div>';
+      lista.innerHTML = "";
+      actualizarBadge();
+      return;
+    }
+    const total = Number(calidad.conProblemas) || 0;
+    resumen.innerHTML =
+      '<p class="revision-resumen-fuente">Año ' + esc(calidad.anio || "") + " · " +
+        (Number(calidad.alumnos) || 0) + " alumnos · " + total + " con observaciones</p>" +
+      (calidad.aviso ? '<p class="revision-estado error">' + esc(calidad.aviso) + "</p>" : "") +
+      '<div class="revision-filtros"><button type="button" class="revision-boton" data-refrescar-calidad="1">' +
+        (calidad.cargando ? "Actualizando…" : "Actualizar control") + "</button></div>";
+    if (!total) {
+      lista.innerHTML = '<p class="revision-vacio">No se encontraron DNI faltantes, fechas inválidas ni datos incompletos en el año en curso.</p>';
+      actualizarBadge();
+      return;
+    }
+    lista.innerHTML = calidad.grupos.map(grupo =>
+      '<section class="revision-grupo" data-grupo="' + esc(grupo.key) + '">' +
+        '<div class="revision-grupo-cabecera"><h3>' + esc(grupo.titulo) + "</h3>" +
+          '<span class="revision-grupo-cuenta">' + grupo.alumnos.length + " caso" +
+            (grupo.alumnos.length === 1 ? "" : "s") + "</span></div>" +
+        grupo.alumnos.map(alumno =>
+          '<article class="revision-item revision-item-calidad" data-alumno="' + esc(alumno.id) + '">' +
+            '<div class="revision-item-cabecera"><strong class="revision-nombre">' + esc(alumno.nombre) + "</strong>" +
+              '<span class="revision-grado">' + esc(grupo.titulo) + "</span></div>" +
+            '<dl class="revision-detalle">' +
+              "<div><dt>DNI</dt><dd>" + esc(alumno.dni || "(vacío)") + "</dd></div>" +
+              "<div><dt>Nacimiento</dt><dd>" + esc(alumno.nacimiento || "(vacío)") + "</dd></div>" +
+            "</dl>" +
+            '<ul class="revision-problemas">' + alumno.problemas.map(problema => "<li>" + esc(problema) + "</li>").join("") + "</ul>" +
+            '<div class="revision-acciones"><button type="button" class="revision-boton primary" data-editar-alumno="' +
+              esc(alumno.id) + '">Editar</button></div>' +
+          "</article>").join("") +
+      "</section>").join("");
+    actualizarBadge();
+  }
+
+  async function cargarCalidad() {
+    const solicitud = ++calidad.solicitud;
+    calidad.cargando = true;
+    calidad.error = "";
+    calidad.aviso = "";
+    renderCalidad();
+    try {
+      const payload = await datosActuales();
+      if (solicitud !== calidad.solicitud) return;
+      const nueva = construirCalidad(payload);
+      calidad.anio = nueva.anio;
+      calidad.alumnos = nueva.alumnos;
+      calidad.conProblemas = nueva.conProblemas;
+      calidad.grupos = nueva.grupos;
+      calidad.cargando = false;
+      calidad.error = "";
+      renderCalidad();
+    } catch (error) {
+      if (solicitud !== calidad.solicitud) return;
+      calidad.cargando = false;
+      calidad.anio = null;
+      calidad.alumnos = 0;
+      calidad.conProblemas = 0;
+      calidad.grupos = [];
+      calidad.error = "No se pudo leer la base para el control: " + mensajeDeError(error);
+      renderCalidad();
+    }
+  }
+
+  async function editarAlumnoCalidad(id) {
+    if (!id) return;
+    if (window.MapaApp && typeof window.MapaApp.abrirAlumno === "function") {
+      try {
+        const abierto = await window.MapaApp.abrirAlumno(id);
+        if (abierto) return;
+      } catch (error) {}
+    }
+    calidad.aviso = "No se encontró al alumno en la base del año en curso. Actualizá el control e intentá de nuevo.";
+    renderCalidad();
+  }
+
+  function iniciar() {
     cargarEstado();
+    const manual = document.getElementById("revisionManual");
+    if (manual) manual.hidden = !window.REVISION_EP39;
     const resumen = document.getElementById("revisionResumen");
     const lista = document.getElementById("revisionLista");
     if (resumen) {
@@ -721,15 +920,31 @@
         if (botonAccion) accion(botonAccion);
       });
     }
+    const escucharCalidad = nodo => {
+      if (!nodo) return;
+      nodo.addEventListener("click", evento => {
+        const refrescar = evento.target.closest("button[data-refrescar-calidad]");
+        if (refrescar) { cargarCalidad(); return; }
+        const editar = evento.target.closest("button[data-editar-alumno]");
+        if (editar) editarAlumnoCalidad(editar.getAttribute("data-editar-alumno"));
+      });
+    };
+    escucharCalidad(document.getElementById("revisionCalidadResumen"));
+    escucharCalidad(document.getElementById("revisionCalidadLista"));
     actualizarBadge();
     if (document.getElementById("panelRevision") &&
         !document.getElementById("panelRevision").hidden) {
-      render();
+      if (window.REVISION_EP39) render();
+      cargarCalidad();
     }
   }
 
+  function renderManual() {
+    if (window.REVISION_EP39) render();
+  }
+
   window.RevisionApp = {
-    alMostrar: render,
+    alMostrar: () => { renderManual(); cargarCalidad(); },
     actualizar: actualizarBadge
   };
 

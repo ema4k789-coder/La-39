@@ -2366,6 +2366,21 @@
         aviso("El año lectivo ya es " + anio + ".");
         return;
       }
+      if (Integracion && Integracion.disponible() && typeof Integracion.cambiarAnio === "function") {
+        aviso("Cambiando al año lectivo " + anio + "…");
+        Integracion.cambiarAnio(anio).then(lectura => {
+          if (!lectura) {
+            aviso("No se pudo cambiar el año lectivo.", "error");
+            $("anioLectivo").value = datos.anio;
+            return;
+          }
+          aviso("Año lectivo " + (lectura.anio || datos.anio) + " cargado.", "exito");
+        }).catch(error => {
+          aviso("No se pudo cambiar el año lectivo: " + (error && error.message ? error.message : "error desconocido"), "error");
+          $("anioLectivo").value = datos.anio;
+        });
+        return;
+      }
       datos.anio = anio;
       if (!guardarCambios()) {
         aviso("No se pudo guardar el año.", "error");

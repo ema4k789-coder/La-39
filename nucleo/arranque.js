@@ -37,7 +37,7 @@
       }
     };
     await cargar("nucleo/calificaciones.js?v=4");
-    await cargar("app.js?v=38");
+    await cargar("app.js?v=39");
   }
 
   function leerBase64(blob) {
@@ -93,7 +93,7 @@
     await cargar("vendor/xlsx.full.min.js");
     for (const src of ["nucleo/logica.js", "nucleo/tramos.js", "nucleo/calles.js",
       "nucleo/geocodificador.js", "nucleo/alumnos.js", "nucleo/almacen.js",
-      "nucleo/calificaciones.js", "nucleo/excel.js?v=3", "nucleo/backend.js?v=8"]) {
+      "nucleo/calificaciones.js", "nucleo/excel.js?v=3", "nucleo/backend.js?v=9"]) {
       await cargar(src);
     }
     if (!window.DATOS_CALLES || !window.DATOS_CALLES.datos) {
@@ -186,9 +186,9 @@
         }
       }
     };
-    await cargar("app.js?v=38");
+    await cargar("app.js?v=39");
     await cargar("salidas.js?v=2");
-    await cargar("revision.js?v=3");
+    await cargar("revision.js?v=4");
   }
 
   (local ? arrancarLocal() : arrancarServidor()).catch(error =>
