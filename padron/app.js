@@ -674,6 +674,7 @@
     });
 
     renderTarjetasCurso(lista);
+    renderTarjetasResumen(lista, sexoDeAlumno);
 
     renderBarras($("barrasDivision"), DIVISIONES.map(division => ({
       clave: division,
@@ -681,6 +682,87 @@
       cantidad: lista.filter(alumno => String(alumno.division).toUpperCase() === division).length
     })));
 
+  }
+
+  function renderTarjetasResumen(lista, sexoDeAlumno) {
+    const contenedor = $("tarjetasResumen");
+    if (!contenedor) return;
+    contenedor.textContent = "";
+    const anio = datos.anio || new Date().getFullYear();
+    const calcular = alumnos => {
+      const r = { total: alumnos.length, sobreedad: 0, V: 0, M: 0, otros: 0, sin: 0, TM: 0, TT: 0 };
+      alumnos.forEach(alumno => {
+        const anios = window.CalificacionesApp
+          ? window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anio) : null;
+        if (anios !== null && anios > 0) r.sobreedad++;
+        const sexo = sexoDeAlumno(alumno);
+        if (sexo === "V") r.V++;
+        else if (sexo === "M") r.M++;
+        else if (sexo === "") r.sin++;
+        else r.otros++;
+        const turno = turnoDe(alumno);
+        if (turno === "TM") r.TM++;
+        else if (turno === "TT") r.TT++;
+      });
+      return r;
+    };
+    const tarjeta = (titulo, subtitulo, r) => {
+      const card = crear("article", "tarjeta-grado");
+      const cabecera = crear("div", "grado-cabecera");
+      cabecera.appendChild(crear("h4", "grado-numero", titulo));
+      cabecera.appendChild(crear("span", "grado-total", r.total + (r.total === 1 ? " alumno" : " alumnos")));
+      card.appendChild(cabecera);
+      card.appendChild(crear("p", "grado-divisiones", subtitulo));
+      const dl = crear("dl", "grado-datos");
+      const filas = [["Sobreedad", r.sobreedad], ["Varones", r.V], ["Mujeres", r.M], ["Otros géneros", r.otros]];
+      if (r.sin) filas.push(["Sin marcar", r.sin]);
+      filas.forEach(([rotulo, cantidad]) => {
+        const grupo = crear("div");
+        grupo.appendChild(crear("dt", null, rotulo));
+        grupo.appendChild(crear("dd", null, cantidad + "/" + r.total + " · " +
+          T.formatearPorcentaje(cantidad, r.total)));
+        dl.appendChild(grupo);
+      });
+      card.appendChild(dl);
+      const barra = crear("div", "grado-barra");
+      barra.setAttribute("aria-hidden", "true");
+      const relleno = crear("span");
+      relleno.style.width = (r.total ? Math.round(r.sobreedad * 100 / r.total) : 0) + "%";
+      barra.appendChild(relleno);
+      card.appendChild(barra);
+      return card;
+    };
+    const subtituloTurnos = r => "Turno: TM " + r.TM + " · TT " + r.TT;
+    const agregar = (titulo, tarjetas) => {
+      const grupo = crear("div", "grupo-fichas");
+      grupo.appendChild(crear("h4", "subtitulo-fichas", titulo));
+      const grilla = crear("div", "grilla-grados");
+      tarjetas.forEach(card => grilla.appendChild(card));
+      grupo.appendChild(grilla);
+      contenedor.appendChild(grupo);
+    };
+    const general = calcular(lista);
+    agregar("General", [tarjeta("Toda la escuela", subtituloTurnos(general), general)]);
+    agregar("Por ciclo", [["1", "1° ciclo", "1° a 3°"], ["2", "2° ciclo", "4° a 6°"]].map(([ciclo, titulo, rango]) => {
+      const alumnos = lista.filter(alumno => {
+        const grado = Number(alumno.grado);
+        return ciclo === "1" ? grado >= 1 && grado <= 3 : grado >= 4 && grado <= 6;
+      });
+      const r = calcular(alumnos);
+      return tarjeta(titulo, rango + " · " + subtituloTurnos(r), r);
+    }));
+    agregar("Por turno", [
+      ["TM", "Turno mañana (TM)", "Divisiones A y B"],
+      ["TT", "Turno tarde (TT)", "Divisiones C y D"]
+    ].map(([codigo, titulo, subtitulo]) => {
+      const alumnos = lista.filter(alumno => turnoDe(alumno) === codigo);
+      return tarjeta(titulo, subtitulo, calcular(alumnos));
+    }));
+    agregar("Por grado", GRADOS.map(grado => {
+      const alumnos = lista.filter(alumno => String(alumno.grado) === grado);
+      const r = calcular(alumnos);
+      return tarjeta(grado + "° grado", subtituloTurnos(r), r);
+    }));
   }
 
   function renderTarjetasCurso(lista) {

@@ -1342,3 +1342,6 @@ body.editar-sexo .fila-accion { display: none; }
   .barra-busqueda .selects-filtro select { height: 38px; }
   .barra-busqueda .toggle-genero { min-height: 36px; }
 }
+
+.grupo-fichas + .grupo-fichas { margin-top: 16px; }
+.subtitulo-fichas { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--tinta, #26190c); }
