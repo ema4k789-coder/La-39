@@ -15,7 +15,7 @@
   const PERMANENCIA = "permanencia";
   const CAMPOS_EXPORTACION = [["Alumno", "nombre_persona"], ["Número de alumno", "numero_alumno"],
     ["DNI", "dni"], ["Fecha de nacimiento", "fecha_nacimiento"], ["Edad al 30/6", "edad_escolar"],
-    ["Curso", "curso"],
+    ["Sobreedad (años)", "sobreedad"], ["Curso", "curso"],
     ["División", "division"], ["Domicilio", "direccion_texto"], ["Responsable", "referente_familiar"],
     ["Nacionalidad responsable", "responsable_nacionalidad"],
     ["Actividad responsable", "responsable_actividad"], ["Teléfono", "telefono_contacto_familia"],
@@ -926,6 +926,7 @@
             dni: String(p.dni || item.dni || ""),
             nacimiento: String(p.fecha_nacimiento || ""),
             edad: Calificaciones.edadEscolar(p.fecha_nacimiento, estado.anio),
+            sobreedad: Calificaciones.aniosSobreedad(p.fecha_nacimiento, feature ? p.curso : item.grado, estado.anio),
             domicilio: String(p.direccion_texto || ""),
             responsable: String(p.referente_familiar || ""),
             telefono: String(p.telefono_contacto_familia || ""),
@@ -937,7 +938,7 @@
           uno.nombre.localeCompare(otro.nombre, "es", { sensitivity: "base" }));
         const headers = listaSola
           ? ["Grado", "Alumno"]
-          : ["N.º de alumno", "Alumno", "Grado", "DNI", "Fecha de nacimiento", "Edad al 30/6", "Domicilio",
+          : ["N.º de alumno", "Alumno", "Grado", "DNI", "Fecha de nacimiento", "Edad al 30/6", "Sobreedad (años)", "Domicilio",
             "Responsable", "Teléfono", "Observaciones"];
         const titulo = String(salida.nombre || "Salida")
           .replace(/[\[\]:*?\/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || "Salida";
@@ -947,6 +948,7 @@
             ? [fila.grado, fila.nombre]
             : [fila.numero, fila.nombre, fila.grado, fila.dni, fila.nacimiento,
               fila.edad === null ? "" : fila.edad,
+              fila.sobreedad === null ? "" : fila.sobreedad,
               fila.domicilio, fila.responsable, fila.telefono, fila.observaciones])
         }];
         const contenido = await excel.escribirLibro(hojas);
@@ -1054,9 +1056,17 @@
           if (!grupos.has(clave)) grupos.set(clave, { curso: cursoFila, division: divisionFila, filas: [] });
           grupos.get(clave).filas.push({
             nombre: String(props.nombre_persona || ""),
-            fila: CAMPOS_EXPORTACION.map(([, key]) => key === "edad_escolar"
-              ? (Calificaciones.edadEscolar(props.fecha_nacimiento, anio) === null ? "" : Calificaciones.edadEscolar(props.fecha_nacimiento, anio))
-              : String(props[key] || ""))
+            fila: CAMPOS_EXPORTACION.map(([, key]) => {
+              if (key === "edad_escolar") {
+                const edad = Calificaciones.edadEscolar(props.fecha_nacimiento, anio);
+                return edad === null ? "" : edad;
+              }
+              if (key === "sobreedad") {
+                const anios = Calificaciones.aniosSobreedad(props.fecha_nacimiento, props.curso, anio);
+                return anios === null ? "" : anios;
+              }
+              return String(props[key] || "");
+            })
               .concat([coords[1], coords[0],
                 JSON.stringify(props.datos_excel_origen || props.excel_maestro || {}),
                 props.permanencia === true ? "Sí" : "", anio])

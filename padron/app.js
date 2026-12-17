@@ -379,10 +379,15 @@
     const dni = crear("span", "dato" + (alumno.dni ? "" : " falta"), alumno.dni ? T.formatearDni(alumno.dni) : "Sin DNI");
     const direccion = crear("span", "dato direccion" + (alumno.direccion ? "" : " falta"), alumno.direccion || "Sin dirección");
     if (alumno.direccion) direccion.title = alumno.direccion;
+    const anioEscolar = datos.anio || new Date().getFullYear();
     const edadTexto = window.CalificacionesApp
-      ? window.CalificacionesApp.etiquetaEdad(alumno.nacimiento, datos.anio || new Date().getFullYear()) : "";
+      ? window.CalificacionesApp.etiquetaEdad(alumno.nacimiento, anioEscolar) : "";
+    const sobreedad = window.CalificacionesApp
+      ? window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anioEscolar) : null;
     meta.append(dni);
     if (edadTexto) meta.append(crear("span", "separador", "·"), crear("span", "dato", edadTexto));
+    if (sobreedad > 0) meta.append(crear("span", "separador", "·"),
+      crear("span", "dato sobreedad", "Sobreedad: " + sobreedad + (sobreedad === 1 ? " año" : " años")));
     meta.append(crear("span", "separador", "·"), direccion);
     caja.appendChild(meta);
     const familiares = (alumno.familiares || []).map(vinculo => {
@@ -1009,6 +1014,14 @@
     campo.title = texto
       ? "Edad escolar al 30/6 del ciclo lectivo " + anio + " (Res. DGCyE 1057/14)."
       : "Ingresá una fecha de nacimiento válida para calcular la edad.";
+    const sobreedad = $("campoSobreedad");
+    if (!sobreedad) return;
+    const grado = $("campoGrado") ? $("campoGrado").value : (alumnoEditando ? alumnoEditando.grado : "");
+    const textoSobreedad = window.CalificacionesApp ? window.CalificacionesApp.etiquetaSobreedad(nacimiento, grado, anio) : "";
+    sobreedad.value = textoSobreedad || "—";
+    sobreedad.title = textoSobreedad
+      ? "Sobreedad según la edad escolar esperada para el grado (Res. DGCyE 1057/14)."
+      : "Elegí un grado e ingresá una fecha de nacimiento válida.";
   }
 
   function abrirFicha(id) {
@@ -1027,6 +1040,7 @@
       $("campoNacimiento").value = alumno.nacimiento || "";
       actualizarEdadAlumno(alumno.nacimiento);
       $("campoGrado").value = alumno.grado;
+      actualizarEdadAlumno(alumno.nacimiento);
       $("campoDivision").value = alumno.division;
       $("campoDireccion").value = alumno.direccion;
       $("campoTelefono").value = alumno.telefono;
@@ -2057,6 +2071,7 @@
     ["input", "change"].forEach(evento => $("campoNacimiento").addEventListener(evento,
       () => actualizarEdadAlumno($("campoNacimiento").value)));
     $("campoGrado").addEventListener("change", () => {
+      actualizarEdadAlumno($("campoNacimiento").value);
       if (calificacionesActual) calificacionesActual.cambiarGrado($("campoGrado").value);
     });
     $("cerrarDialogoAlumno").addEventListener("click", cerrarFicha);

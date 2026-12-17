@@ -447,11 +447,39 @@
     return edad === null ? "" : edad + (edad === 1 ? " año" : " años");
   }
 
+  // Sobreedad PBA: edad escolar esperada correlativa por grado (1° = 6 años ...
+  // 6° = 11 años al 30/6; Res. DGCyE 1057/14 y Decreto 9813/67).
+  function gradoEscolar(grado) {
+    const texto = String(grado === null || grado === undefined ? "" : grado).trim();
+    const m = texto.match(/^([1-6])(?:[°\s-]|$)/);
+    return m ? +m[1] : null;
+  }
+
+  function edadEsperada(grado) {
+    const n = gradoEscolar(grado);
+    return n === null ? null : 5 + n;
+  }
+
+  function aniosSobreedad(nacimiento, grado, anio) {
+    const edad = edadEscolar(nacimiento, anio);
+    const esperada = edadEsperada(grado);
+    if (edad === null || esperada === null) return null;
+    const diferencia = edad - esperada;
+    return diferencia > 0 ? diferencia : 0;
+  }
+
+  function etiquetaSobreedad(nacimiento, grado, anio) {
+    const anios = aniosSobreedad(nacimiento, grado, anio);
+    if (anios === null) return "";
+    return anios > 0 ? "Sobreedad: " + anios + (anios === 1 ? " año" : " años") : "Sin sobreedad";
+  }
+
   return {
     AREAS, CONCEPTUAL, NUMERICA, SIGLAS_INTENSIFICACION, OBSERVACIONES,
     esSegundoCiclo, areasParaGrado, escalaParaGrado,
     normalizarRegistro, normalizarMapa, registroVacio,
     promedioMateria, promedioGeneral, formatearPromedio,
-    crearSeccion, hojasExcel, edadEscolar, etiquetaEdad
+    crearSeccion, hojasExcel, edadEscolar, etiquetaEdad,
+    gradoEscolar, edadEsperada, aniosSobreedad, etiquetaSobreedad
   };
 });

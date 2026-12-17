@@ -1095,6 +1095,10 @@ function edadAlumno(fecha) {
   return window.CalificacionesApp ? window.CalificacionesApp.etiquetaEdad(fecha, schoolYear || new Date().getFullYear()) : "";
 }
 
+function sobreedadAlumno(fecha, grado) {
+  return window.CalificacionesApp ? window.CalificacionesApp.aniosSobreedad(fecha, grado, schoolYear || new Date().getFullYear()) : null;
+}
+
 function actualizarEdadAlumno(nacimiento) {
   const input = $("edadAlumno");
   if (!input) return;
@@ -1104,6 +1108,14 @@ function actualizarEdadAlumno(nacimiento) {
   input.title = texto
     ? "Edad escolar al 30/6 del ciclo lectivo " + anio + " (Res. DGCyE 1057/14)."
     : "Ingresá una fecha de nacimiento válida para calcular la edad.";
+  const sobreedad = $("sobreedadAlumno");
+  if (!sobreedad) return;
+  const grado = $("form") && $("form").elements.grado ? $("form").elements.grado.value : "";
+  const textoSobreedad = window.CalificacionesApp ? window.CalificacionesApp.etiquetaSobreedad(nacimiento, grado, anio) : "";
+  sobreedad.value = textoSobreedad || "—";
+  sobreedad.title = textoSobreedad
+    ? "Sobreedad según la edad escolar esperada para el grado (Res. DGCyE 1057/14)."
+    : "Elegí un grado e ingresá una fecha de nacimiento válida.";
 }
 
 function render() {
@@ -1135,10 +1147,12 @@ function render() {
     chipGrado.style.setProperty("--grado-color", colorGrado(p.curso));
     chipGrado.textContent = label(f);
     const edadTexto = edadAlumno(p.fecha_nacimiento);
+    const sobreedad = sobreedadAlumno(p.fecha_nacimiento, p.curso);
     info.append(
       p.numero_alumno ? "N.º " + p.numero_alumno + " · " : "",
       chipGrado,
       edadTexto ? " · " + edadTexto : "",
+      sobreedad > 0 ? " · Sobreedad: " + sobreedad + (sobreedad === 1 ? " año" : " años") : "",
       (p.permanencia === true ? " · Permanece" : "") +
       (duplicates.has(normalizedDni(p)) ? " · DNI repetido: revisar" : "") + " · " +
       locationStatus + (p.direccion_texto ? " · " + p.direccion_texto : ""));
@@ -1235,6 +1249,7 @@ function selectStudent(id) {
   $("duplicateDni").hidden = !duplicate;
   $("duplicateDni").textContent = duplicate ? "Este DNI también figura en otra ficha. Revisalo y corregilo cuando corresponda." : "";
   $("form").elements.grado.value = gradeOf(p);
+  actualizarEdadAlumno(p.fecha_nacimiento);
   $("form").elements.permanencia.checked = p.permanencia === true;
   const coords = validGeometry(feature) ? feature.geometry.coordinates : null;
   $("lat").value = coords ? coords[1] : "";
@@ -1347,6 +1362,7 @@ $("deleteStudent").onclick = () => {
 
 $("form").elements.grado.addEventListener("change", () => {
   const grado = $("form").elements.grado.value;
+  actualizarEdadAlumno($("form").elements.fecha_nacimiento.value);
   if (calificacionesActual) calificacionesActual.cambiarGrado(grado);
   else if (grado) renderCalificaciones(selectedId ? selectedFeature() : null);
   dirty = true; fichaDirty = true;

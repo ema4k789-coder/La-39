@@ -36,8 +36,8 @@
         location.href = ruta;
       }
     };
-    await cargar("nucleo/calificaciones.js?v=2");
-    await cargar("app.js?v=32");
+    await cargar("nucleo/calificaciones.js?v=3");
+    await cargar("app.js?v=33");
   }
 
   function leerBase64(blob) {
@@ -93,7 +93,7 @@
     await cargar("vendor/xlsx.full.min.js");
     for (const src of ["nucleo/logica.js", "nucleo/tramos.js", "nucleo/calles.js",
       "nucleo/geocodificador.js", "nucleo/alumnos.js", "nucleo/almacen.js",
-      "nucleo/calificaciones.js", "nucleo/excel.js?v=3", "nucleo/backend.js?v=7"]) {
+      "nucleo/calificaciones.js", "nucleo/excel.js?v=3", "nucleo/backend.js?v=8"]) {
       await cargar(src);
     }
     if (!window.DATOS_CALLES || !window.DATOS_CALLES.datos) {
@@ -186,7 +186,7 @@
         }
       }
     };
-    await cargar("app.js?v=32");
+    await cargar("app.js?v=33");
     await cargar("salidas.js?v=2");
     await cargar("revision.js?v=3");
   }

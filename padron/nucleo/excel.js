@@ -19,7 +19,7 @@
   const ENCABEZADOS_IGNORADOS = new Set([
     "n", "n°", "nro", "numero", "orden", "numero de orden", "n de orden",
     "año lectivo", "ano lectivo", "ciclo lectivo", "año escolar", "ano escolar",
-    "edad", "edad al 30 6", "edad escolar", "sexo", "turno", "mañana", "tarde", "sala", "preescolar"
+    "edad", "edad al 30 6", "edad escolar", "sobreedad", "sobreedad anos", "sexo", "turno", "mañana", "tarde", "sala", "preescolar"
   ]);
   const COLUMNAS_EXPORTACION = [
     { clave: "numero", etiqueta: "N°", ancho: 5 },
@@ -27,6 +27,7 @@
     { clave: "dni", etiqueta: "DNI", ancho: 12 },
     { clave: "nacimiento", etiqueta: "Fecha de nacimiento", ancho: 15 },
     { clave: "edad", etiqueta: "Edad al 30/6", ancho: 12 },
+    { clave: "sobreedad", etiqueta: "Sobreedad (años)", ancho: 12 },
     { clave: "anio", etiqueta: "Año lectivo", ancho: 11 },
     { clave: "grado", etiqueta: "Grado", ancho: 7 },
     { clave: "division", etiqueta: "División", ancho: 9 },
@@ -226,6 +227,9 @@
       nacimiento: window.TextoPadron.formatearFecha(alumno.nacimiento),
       edad: window.CalificacionesApp
         ? (window.CalificacionesApp.edadEscolar(alumno.nacimiento, anio) === null ? "" : window.CalificacionesApp.edadEscolar(alumno.nacimiento, anio))
+        : "",
+      sobreedad: window.CalificacionesApp
+        ? (window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anio) === null ? "" : window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anio))
         : "",
       anio: Number(anio) || "",
       grado: alumno.grado,
