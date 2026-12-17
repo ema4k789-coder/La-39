@@ -1359,3 +1359,7 @@ body.editar-sexo .fila-accion { display: none; }
 .stats-lista-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .stats-lista-cabecera h3 { margin: 0; }
 .stats-lista-cabecera .boton { font-size: 12px; padding: 6px 12px; }
+
+.chip-sobreedad { min-height: 44px; padding: 0 10px; border-style: dashed; font-size: 12.5px; flex: none; }
+.chip-sobreedad.activo { border-style: solid; background: var(--acento-suave); border-color: var(--acento-borde); color: var(--acento-fuerte); }
+@media (max-width: 720px) { .barra-busqueda .chip-sobreedad { min-height: 36px; } }

@@ -58,7 +58,7 @@
   }
 
   function filtrosIniciales() {
-    return { consulta: "", grado: "", division: "", faltantes: new Set(), orden: "apellido" };
+    return { consulta: "", grado: "", division: "", faltantes: new Set(), sobreedad: false, orden: "apellido" };
   }
 
   function crear(etiqueta, clase, texto) {
@@ -221,6 +221,13 @@
       if (faltantes.has("dni") && alumno.dni) return false;
       if (faltantes.has("direccion") && alumno.direccion) return false;
       if (faltantes.has("nacimiento") && alumno.nacimiento) return false;
+      if (filtros.sobreedad) {
+        const anioEscolar = datos.anio || new Date().getFullYear();
+        const anios = window.CalificacionesApp
+          ? window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anioEscolar)
+          : null;
+        if (anios === null || !(anios > 0)) return false;
+      }
       if (!tokens.length) return true;
       const registro = indice.get(alumno.id);
       return tokens.every(token => coincideToken(registro, token, buscaDocumento));
@@ -264,8 +271,13 @@
       chip.classList.toggle("activo", activo);
       chip.setAttribute("aria-pressed", activo ? "true" : "false");
     });
+    const sobreedad = $("filtroSobreedad");
+    if (sobreedad) {
+      sobreedad.classList.toggle("activo", !!filtros.sobreedad);
+      sobreedad.setAttribute("aria-pressed", filtros.sobreedad ? "true" : "false");
+    }
     const conFiltros = Boolean(filtros.consulta || filtros.grado || filtros.division ||
-      filtros.faltantes.size || filtros.orden !== "apellido");
+      filtros.faltantes.size || filtros.sobreedad || filtros.orden !== "apellido");
     $("limpiarFiltros").classList.toggle("oculto", !conFiltros);
   }
 
@@ -418,7 +430,7 @@
     const total = datos.alumnos.length;
     const cursos = new Set(datos.alumnos.map(cursoClave)).size;
     const resumen = $("resumenResultados");
-    if (!filtros.consulta && !filtros.grado && !filtros.division && !filtros.faltantes.size) {
+    if (!filtros.consulta && !filtros.grado && !filtros.division && !filtros.faltantes.size && !filtros.sobreedad) {
       resumen.textContent = total
         ? total + " alumnos · " + cursos + " cursos · Año " + datos.anio
         : "Sin alumnos cargados";
@@ -434,6 +446,7 @@
       partes.push("sin " + Array.from(filtros.faltantes).map(clave =>
         clave === "dni" ? "DNI" : clave === "direccion" ? "dirección" : "nacimiento").join(" y "));
     }
+    if (filtros.sobreedad) partes.push("con sobreedad");
     if (filtros.consulta) partes.push("“" + filtros.consulta + "”");
     if (filtros.grado) {
       const porGenero = { V: 0, M: 0, otros: 0, sinGenero: [] };
@@ -2149,6 +2162,11 @@
         renderAlumnos();
       });
     });
+    if ($("filtroSobreedad")) $("filtroSobreedad").addEventListener("click", () => {
+      filtros.sobreedad = !filtros.sobreedad;
+      sincronizarFiltros();
+      renderAlumnos();
+    });
     $("limpiarFiltros").addEventListener("click", limpiarFiltros);
     $("btnLimpiarVacio").addEventListener("click", () => {
       if (!datos.alumnos.length) abrirFicha(null);
@@ -2359,7 +2377,7 @@
 
   function syncBotonLimpiar() {
     const conFiltros = Boolean(filtros.consulta || filtros.grado || filtros.division ||
-      filtros.faltantes.size || filtros.orden !== "apellido");
+      filtros.faltantes.size || filtros.sobreedad || filtros.orden !== "apellido");
     $("limpiarFiltros").classList.toggle("oculto", !conFiltros);
   }
 
