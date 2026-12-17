@@ -799,12 +799,14 @@
     const tarjetas = $("tarjetasStats");
     tarjetas.textContent = "";
     const datosTarjetas = [
-      { rotulo: "Matrícula general", valor: total, detalle: cursos + (cursos === 1 ? " curso" : " cursos") },
-      { rotulo: "Varones", valor: conteo.V, detalle: "TM " + conteo.TMV + " · TT " + conteo.TTV },
-      { rotulo: "Mujeres", valor: conteo.M, detalle: "TM " + conteo.TMM + " · TT " + conteo.TTM },
+      { rotulo: "Matrícula general", valor: total, detalle: cursos + (cursos === 1 ? " curso" : " cursos") }
+    ];
+    if (conteo.V) datosTarjetas.push({ rotulo: "Varones", valor: conteo.V, detalle: "TM " + conteo.TMV + " · TT " + conteo.TTV });
+    if (conteo.M) datosTarjetas.push({ rotulo: "Mujeres", valor: conteo.M, detalle: "TM " + conteo.TMM + " · TT " + conteo.TTM });
+    datosTarjetas.push(
       { rotulo: "Turno mañana (TM)", valor: conteo.TM, detalle: "V " + conteo.TMV + " · M " + conteo.TMM },
       { rotulo: "Turno tarde (TT)", valor: conteo.TT, detalle: "V " + conteo.TTV + " · M " + conteo.TTM }
-    ];
+    );
     if (conteo.otros) datosTarjetas.push({
       rotulo: "Otros géneros",
       valor: conteo.otros,
@@ -863,7 +865,10 @@
       card.appendChild(cabecera);
       card.appendChild(crear("p", "grado-divisiones", subtitulo));
       const dl = crear("dl", "grado-datos");
-      const filas = [["Sobreedad", r.sobreedad, totalBase], ["Varones", r.V, r.total], ["Mujeres", r.M, r.total], ["Otros géneros", r.otros, r.total]];
+      const filas = [["Sobreedad", r.sobreedad, totalBase]];
+      if (r.V) filas.push(["Varones", r.V, r.total]);
+      if (r.M) filas.push(["Mujeres", r.M, r.total]);
+      if (r.otros) filas.push(["Otros géneros", r.otros, r.total]);
       if (r.sin) filas.push(["Sin marcar", r.sin, r.total]);
       filas.forEach(([rotulo, cantidad, denominador]) => {
         const grupo = crear("div");
@@ -956,7 +961,9 @@
         turno === "TM" ? "Turno mañana (TM)" : turno === "TT" ? "Turno tarde (TT)" : "Turno sin definir"));
 
       const datosCurso = crear("dl", "grado-datos");
-      const filas = [["Varones", varones], ["Mujeres", mujeres]];
+      const filas = [];
+      if (varones) filas.push(["Varones", varones]);
+      if (mujeres) filas.push(["Mujeres", mujeres]);
       if (otros) filas.push(["Otros géneros", otros]);
       if (sinMarcar) filas.push(["Sin marcar", sinMarcar]);
       filas.push(["DNI", alumnos.filter(alumno => alumno.dni).length]);
@@ -976,6 +983,12 @@
       relleno.style.width = (total ? Math.round(completos * 100 / total) : 0) + "%";
       barra.appendChild(relleno);
       tarjeta.appendChild(barra);
+
+      const exportar = crear("button", "boton", "Exportar Excel");
+      exportar.type = "button";
+      exportar.title = "Exportar este curso en Excel con los filtros actuales";
+      exportar.addEventListener("click", () => exportarCurso(grado, division, alumnos));
+      tarjeta.appendChild(exportar);
 
       contenedor.appendChild(tarjeta);
     });
@@ -1472,15 +1485,16 @@
     renderAlumnos();
   }
 
-  function exportarCurso(grado, division) {
-    const alumnos = datos.alumnos.filter(alumno =>
+  function exportarCurso(grado, division, seleccion) {
+    const alumnos = Array.isArray(seleccion) ? seleccion : datos.alumnos.filter(alumno =>
       String(alumno.grado) === grado && String(alumno.division).toUpperCase() === division);
     if (!alumnos.length) {
       aviso("El curso " + T.etiquetaCurso(grado, division) + " no tiene alumnos para exportar.", "error");
       return;
     }
     const libro = Excel.construirLibro(alumnos, datos.anio, T.etiquetaCurso(grado, division));
-    const destino = Excel.descargarXlsx(libro, "Padron_" + datos.anio + "_" + grado + division + ".xlsx");
+    const sufijo = Array.isArray(seleccion) && hayFiltrosStats() ? "_filtrado" : "";
+    const destino = Excel.descargarXlsx(libro, "Padron_" + datos.anio + "_" + grado + division + sufijo + ".xlsx");
     aviso(destino === "compartido"
       ? "Elegí dónde guardar el Excel del " + T.etiquetaCurso(grado, division) + "."
       : destino === "telefono"

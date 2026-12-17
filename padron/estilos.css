@@ -658,6 +658,7 @@ select:focus { outline: none; border-color: var(--acento); box-shadow: var(--foc
 .grado-datos dd { margin: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .grado-barra { height: 7px; border-radius: 999px; background: #f0e8dc; overflow: hidden; }
 .grado-barra span { display: block; height: 100%; border-radius: 999px; background: var(--acento); }
+.tarjeta-grado > .boton { margin-top: 4px; width: 100%; min-height: 36px; }
 
 .tabla-scroll { overflow-x: auto; border-radius: 12px; }
 
