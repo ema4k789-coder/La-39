@@ -823,7 +823,7 @@
 
     renderStatsListaAlumnos(lista);
     renderStatsFechaCorregir();
-    renderTarjetasCurso(lista);
+    renderTarjetasCurso();
     renderTarjetasResumen(lista, sexoDeAlumno, alumnosEstadisticas(true));
 
     renderBarras($("barrasDivision"), DIVISIONES.map(division => ({
@@ -930,8 +930,8 @@
     }));
   }
 
-  function renderTarjetasCurso(lista) {
-    if (!Array.isArray(lista)) lista = datos.alumnos;
+  function renderTarjetasCurso() {
+    const lista = datos.alumnos;
     const contenedor = $("tarjetasGrado");
     contenedor.textContent = "";
     const mapaSexos = sexosDelMapa() || {};
@@ -948,7 +948,7 @@
       if (alumnos.length) cursos.push({ grado, division, alumnos });
     }));
     if (!cursos.length) {
-      contenedor.appendChild(crear("p", "aclaracion", "No hay alumnos con estos filtros."));
+      contenedor.appendChild(crear("p", "aclaracion", "Todavía no hay alumnos cargados."));
       return;
     }
     cursos.forEach(({ grado, division, alumnos }) => {
@@ -970,12 +970,10 @@
 
       const datosCurso = crear("dl", "grado-datos");
       const filas = [];
-      if (!statsFiltros.sexo.size) {
-        if (varones) filas.push(["Varones", varones]);
-        if (mujeres) filas.push(["Mujeres", mujeres]);
-        if (otros) filas.push(["Otros géneros", otros]);
-        if (sinMarcar) filas.push(["Sin marcar", sinMarcar]);
-      }
+      if (varones) filas.push(["Varones", varones]);
+      if (mujeres) filas.push(["Mujeres", mujeres]);
+      if (otros) filas.push(["Otros géneros", otros]);
+      if (sinMarcar) filas.push(["Sin marcar", sinMarcar]);
       filas.push(["DNI", alumnos.filter(alumno => alumno.dni).length]);
       filas.push(["Ficha completa", completos]);
       filas.forEach(([rotulo, cantidad]) => {
@@ -996,8 +994,8 @@
 
       const exportar = crear("button", "boton", "Exportar Excel");
       exportar.type = "button";
-      exportar.title = "Exportar este curso en Excel con los filtros actuales";
-      exportar.addEventListener("click", () => exportarCurso(grado, division, alumnos));
+      exportar.title = "Exportar este curso completo en Excel";
+      exportar.addEventListener("click", () => exportarCurso(grado, division));
       tarjeta.appendChild(exportar);
 
       contenedor.appendChild(tarjeta);
@@ -1495,16 +1493,15 @@
     renderAlumnos();
   }
 
-  function exportarCurso(grado, division, seleccion) {
-    const alumnos = Array.isArray(seleccion) ? seleccion : datos.alumnos.filter(alumno =>
+  function exportarCurso(grado, division) {
+    const alumnos = datos.alumnos.filter(alumno =>
       String(alumno.grado) === grado && String(alumno.division).toUpperCase() === division);
     if (!alumnos.length) {
       aviso("El curso " + T.etiquetaCurso(grado, division) + " no tiene alumnos para exportar.", "error");
       return;
     }
     const libro = Excel.construirLibro(alumnos, datos.anio, T.etiquetaCurso(grado, division));
-    const sufijo = Array.isArray(seleccion) && hayFiltrosStats() ? "_filtrado" : "";
-    const destino = Excel.descargarXlsx(libro, "Padron_" + datos.anio + "_" + grado + division + sufijo + ".xlsx");
+    const destino = Excel.descargarXlsx(libro, "Padron_" + datos.anio + "_" + grado + division + ".xlsx");
     aviso(destino === "compartido"
       ? "Elegí dónde guardar el Excel del " + T.etiquetaCurso(grado, division) + "."
       : destino === "telefono"
