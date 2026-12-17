@@ -66,6 +66,19 @@
     return datos && Array.isArray(datos.papelera) ? datos.papelera : [];
   }
 
+  function anioDeItem(item, anioActual) {
+    const anio = Number(item && item.anio);
+    return Number.isInteger(anio) && anio >= 2000 ? anio : Number(anioActual) || 0;
+  }
+
+  function papeleraDelAnio(datos, anio) {
+    return listaPapelera(datos).filter(item => item && anioDeItem(item, anio) === Number(anio));
+  }
+
+  function salidasDelAnio(datos, anio) {
+    return listaSalidas(datos).filter(item => item && item.id && anioDeItem(item, anio) === Number(anio));
+  }
+
   function resumenPapelera(entrada) {
     const props = (entrada && entrada.feature && entrada.feature.properties) || {};
     const curso = String(props.curso || "").trim();
@@ -654,7 +667,11 @@
         const anios = { ...(estado.anios || {}) };
         anios[String(actual)] = estado.datos.features;
         const features = Array.isArray(anios[String(nuevo)]) ? anios[String(nuevo)] : [];
-        const nuevosDatos = { ...estado.datos, features };
+        const papelera = listaPapelera(estado.datos).map(item =>
+          item && !item.anio ? { ...item, anio: actual } : item);
+        const salidas = listaSalidas(estado.datos).map(item =>
+          item && !item.anio ? { ...item, anio: actual } : item);
+        const nuevosDatos = { ...estado.datos, features, papelera, salidas };
         const respaldo = await almacen.respaldar();
         const revision = await almacen.guardar(estado.revision, nuevosDatos,
           { anio: nuevo, anio_egreso: nuevo, anios });
@@ -668,6 +685,11 @@
         await comprobarRevision(payload.revision, estado.revision);
         const anioActual = estado.anio;
         const anios = { ...(estado.anios || {}) };
+        const nuevoAnio = anioActual + 1;
+        const siguiente = anios[String(nuevoAnio)];
+        if (Array.isArray(siguiente) && siguiente.some(feature => Alumnos.student(feature))) {
+          throw new Error("El año " + nuevoAnio + " ya tiene alumnos cargados. Cambiá a ese año o vacialo antes de promocionar.");
+        }
         anios[String(anioActual)] = JSON.parse(JSON.stringify(estado.datos.features));
         const activos = [], egresados = [];
         const cierre = estado.datos.features.filter(feature => Alumnos.student(feature))
@@ -699,7 +721,6 @@
         if (!(promovidos || permanecen || egresados.length)) {
           throw new Error("No hay alumnos con grado válido para promocionar.");
         }
-        const nuevoAnio = anioActual + 1;
         anios[String(nuevoAnio)] = activos;
         const respaldo = await almacen.respaldar();
         const momento = new Date().toISOString();
@@ -763,7 +784,8 @@
 
       async eliminar(payload) {
         payload = payload || {};
-        const { revision, datos } = await cargarEstado();
+        const estado = await cargarEstado();
+        const { revision, datos } = estado;
         await comprobarRevision(payload.revision, revision);
         const identifier = payload.id;
         const matches = datos.features.filter(feature => Alumnos.student(feature) &&
@@ -773,8 +795,10 @@
         }
         const respaldo = await almacen.respaldar();
         const feature = matches[0];
-        const papelera = listaPapelera(datos).filter(item => item && item.id !== identifier);
-        papelera.push({ id: identifier, eliminado_en: new Date().toISOString(),
+        const anioActual = estado.anio;
+        const papelera = listaPapelera(datos).filter(item =>
+          !(item && item.id === identifier && anioDeItem(item, anioActual) === Number(anioActual)));
+        papelera.push({ id: identifier, eliminado_en: new Date().toISOString(), anio: anioActual,
           feature: JSON.parse(JSON.stringify(feature)) });
         datos.papelera = papelera;
         datos.features = datos.features.filter(item => item !== feature);
@@ -784,7 +808,7 @@
 
       async papelera() {
         const estado = await cargarEstado();
-        const items = listaPapelera(estado.datos).map(resumenPapelera)
+        const items = papeleraDelAnio(estado.datos, estado.anio).map(resumenPapelera)
           .sort((uno, otro) => String(otro.eliminado_en).localeCompare(String(uno.eliminado_en)));
         return { revision: estado.revision, items };
       },
@@ -794,7 +818,7 @@
         const estado = await cargarEstado();
         await comprobarRevision(payload.revision, estado.revision);
         const identifier = String(payload.id || "");
-        const entrada = listaPapelera(estado.datos).find(item => item && item.id === identifier);
+        const entrada = papeleraDelAnio(estado.datos, estado.anio).find(item => item && item.id === identifier);
         if (!identifier || !entrada) throw new Error("Ese alumno ya no está en la papelera.");
         if (estado.datos.features.some(feature => Alumnos.student(feature) &&
             (feature.properties || {}).persona_id === identifier)) {
@@ -809,8 +833,11 @@
       async vaciarPapelera(payload) {
         const estado = await cargarEstado();
         await comprobarRevision((payload || {}).revision, estado.revision);
-        if (!listaPapelera(estado.datos).length) return { revision: estado.revision };
-        const revision = await almacen.guardar(estado.revision, { ...estado.datos, papelera: [] });
+        const anioActual = estado.anio;
+        if (!papeleraDelAnio(estado.datos, anioActual).length) return { revision: estado.revision };
+        const papelera = listaPapelera(estado.datos).filter(item =>
+          anioDeItem(item, anioActual) !== Number(anioActual));
+        const revision = await almacen.guardar(estado.revision, { ...estado.datos, papelera });
         return { revision };
       },
 
@@ -878,7 +905,7 @@
       async salidas() {
         const estado = await cargarEstado();
         return { revision: estado.revision,
-          salidas: listaSalidas(estado.datos).filter(item => item && item.id) };
+          salidas: salidasDelAnio(estado.datos, estado.anio) };
       },
 
       async guardarSalida(payload) {
@@ -887,6 +914,7 @@
         await comprobarRevision(payload.revision, estado.revision);
         const lista = listaSalidas(estado.datos).slice();
         const salida = normalizarSalida(payload.salida, estado.anio);
+        salida.anio = estado.anio;
         if (lista.length >= 500 && !lista.some(item => item && item.id === salida.id)) {
           throw new Error("Hay demasiadas salidas guardadas. Eliminá alguna antes de crear otra.");
         }
@@ -895,7 +923,7 @@
         else lista.push(salida);
         const datos = { ...estado.datos, salidas: lista };
         const revision = await almacen.guardar(estado.revision, datos);
-        return { revision, salida, salidas: lista };
+        return { revision, salida, salidas: salidasDelAnio({ salidas: lista }, estado.anio) };
       },
 
       async eliminarSalida(payload) {
@@ -906,7 +934,7 @@
         const lista = listaSalidas(estado.datos).filter(item => item && item.id !== identifier);
         const datos = { ...estado.datos, salidas: lista };
         const revision = await almacen.guardar(estado.revision, datos);
-        return { revision, salidas: lista };
+        return { revision, salidas: salidasDelAnio({ salidas: lista }, estado.anio) };
       },
 
       async exportarSalida(payload) {
@@ -916,8 +944,12 @@
           .find(item => item && item.id === String(payload.id || ""));
         if (!salida) throw new Error("No se encontró la salida guardada.");
         const listaSola = payload.tipo === "lista";
+        const anioSalida = anioDeItem(salida, estado.anio);
+        const featuresSalida = Number(anioSalida) !== Number(estado.anio) &&
+          Array.isArray((estado.anios || {})[String(anioSalida)])
+          ? estado.anios[String(anioSalida)] : estado.datos.features;
         const porId = new Map();
-        for (const feature of estado.datos.features) {
+        for (const feature of featuresSalida) {
           if (Alumnos.student(feature) && feature.properties && feature.properties.persona_id) {
             porId.set(feature.properties.persona_id, feature);
           }
@@ -931,8 +963,8 @@
             numero: String(p.numero_alumno || item.numero || ""),
             dni: String(p.dni || item.dni || ""),
             nacimiento: String(p.fecha_nacimiento || ""),
-            edad: Calificaciones.edadEscolar(p.fecha_nacimiento, estado.anio),
-            sobreedad: Calificaciones.aniosSobreedad(p.fecha_nacimiento, feature ? p.curso : item.grado, estado.anio),
+            edad: Calificaciones.edadEscolar(p.fecha_nacimiento, anioSalida),
+            sobreedad: Calificaciones.aniosSobreedad(p.fecha_nacimiento, feature ? p.curso : item.grado, anioSalida),
             domicilio: String(p.direccion_texto || ""),
             responsable: String(p.referente_familiar || ""),
             telefono: String(p.telefono_contacto_familia || ""),

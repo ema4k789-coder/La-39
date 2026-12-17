@@ -55,7 +55,6 @@ header p{color:rgba(255,255,255,.92);font-weight:500}
   color:#fff;
   box-shadow:0 2px 8px rgba(0,0,0,.28);
 }
-#salirApp{display:none}
 .top-actions button,.top-actions a{
   background:rgba(255,255,255,.95);
   color:var(--ios-tinta);

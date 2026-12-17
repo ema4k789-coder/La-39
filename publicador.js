@@ -3,6 +3,28 @@
 window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entradas":{"FjAqwlh+lutcd2GqG81QeQ==":{"iv":"skPvfUUTG1CuMqWd","blob":"Txf+9KCfwQ6PjYaMpQawru99F/zimDDUXemuHLf+s86zSrkf2m2+EFKe5a8YZh8KJ0RIuOVAIsI="},"7hCc5KsaKyYu/kMYHWOfLA==":{"iv":"Blden1IN8GAucC/N","blob":"7843AwpssR0CAce2Jof300FAL5Hy69Ed4Qy4Kq5jgA5sbIqcosG+vxDf/unnKfiAmnW2Ud2SYcM="},"kuam+FY59lQuCTt2ebie6Q==":{"iv":"s/V4ImjMPZ7r2sZv","blob":"X/nZL+WVapvd5kOAKjMXh83SODeg/kkhyukSvKPuKLMIBD9aAqKZxuVINrjOPE5UE2o95Fw4WFM="},"Csuq8XJe3SENjttLyGCi8g==":{"iv":"adltJCCJrQpAXV+U","blob":"UDiPX0O+1ZEvVE6E3wMhqaEajhzsVEwOayHH2/khbHbyiSS+WCTA+fL+NLwelZOCI4Hk7pEh4sI="},"Y72bIynw3Ltw0DLbdrMk3A==":{"iv":"/XOuzux5ZernNQF9","blob":"jLUIzmfa5QeAOJ4pjsxbi5Zy3lUqXDjk9+IqXBOT1HQJRlNGNe4IT5ZhjubSw3RV2U5wwsLayRE="},"jCaKQgEvrJMIqbP4wv2liQ==":{"iv":"FxhUQLP4A5br8uJ1","blob":"QxfKVWKokhUYrXKD+o4SPAYzBiDACpR1M31Hrpr8GbqKxztg9F4gA8hJI4Gn5W7jh1SdCut97H8="},"StQfYUCuUBMVcVgvmO6ssg==":{"iv":"Z/xAzo8U1k5RiiwQ","blob":"TpQDggU9DebZgbzMCnH9wM9whXDicOnqqmgN26K1D3FbXWzFwqy476nurMI5Ttw5u6qnWrViqIY="},"qk/NTllNW6Np0UMI8DMJ2Q==":{"iv":"ngE95GWyu7MFiXfp","blob":"jyDgJDEL/mWANl8OXrP3it5JGp6Qypl1zYBV4CKkEOj/AuzvUO2r8C8os1GWrxqMQ2JIX5tO4j0="},"KGKRHaGUCobnx+ibJCZk6w==":{"iv":"jGvK739B2vBh71N9","blob":"WsClp9hwhavekmIvf8vLSByEFKALVf0WjnOd7IBnj272yAbZ8WzQlzKzCYs+vhPynzXMxzApIx0="},"1MzWt3dUI0ifR8njZjkC0Q==":{"iv":"hy85ZM9M2QjwWNIE","blob":"rpc4qlhJquHxCrdrWu+DAO0SMCDo4vxHOLE1hukmXJkMFE5qMtPU799XT1nYCYgHg9hQ+ryLFdQ="},"L3Np5ZkduX/bGu7/sjom+Q==":{"iv":"AiSS870PHYM1Mfzs","blob":"jdnTfBiBLfRsqBXGi8P8LTqoCrPucG4f+b5g28hUEH/FJqy1cQf/4TdAEsDCG1aV7g4QZ0/2fN0="}},"generacion":"20261126-6178"};
 (function() {
   const CLAVE_ESTADO = "ep39-sitio-sync-v1";
+  const CLAVE_ANIO_BASE = "ep39-sitio-anio-base-v1";
+  const guardarAnioBase = anio => {
+    const valor = Number(anio);
+    if (!Number.isInteger(valor) || valor < 2000) return;
+    try { localStorage.setItem(CLAVE_ANIO_BASE, String(valor)); } catch (error) {}
+  };
+  const anioBase = () => {
+    try {
+      const guardado = Number(localStorage.getItem(CLAVE_ANIO_BASE));
+      if (Number.isInteger(guardado) && guardado >= 2000) return guardado;
+    } catch (error) {}
+    const inicial = window.DATOS_INICIALES && Number(window.DATOS_INICIALES.anio);
+    return Number.isInteger(inicial) && inicial >= 2000 ? inicial : null;
+  };
+  const anioDePayload = payload => {
+    const valor = Number(payload && payload.anio);
+    return Number.isInteger(valor) && valor >= 2000 ? valor : null;
+  };
+  const anioDistintoDe = payload => {
+    const base = anioBase(), actual = anioDePayload(payload);
+    return base && actual && actual !== base ? { base, actual } : null;
+  };
   const textoBytes = valor => new TextEncoder().encode(valor);
   const bytesDesdeBase64 = valor => {
     const binario = atob(String(valor || ""));
@@ -56,10 +78,14 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
       const remotoCompleto = window.DATOS_INICIALES;
       const remoto = remotoCompleto && remotoCompleto.datos;
       if (!remoto || !Array.isArray(remoto.features)) return;
+      const anioRemoto = anioDePayload(remotoCompleto);
+      if (!anioBase() && anioRemoto) guardarAnioBase(anioRemoto);
       const guardado = leerEstadoSync();
       if (guardado && guardado.datosId === llaves.datosId) return;
       const local = await backend.datos();
       if (!local || !local.datos || !Array.isArray(local.datos.features)) return;
+      const anioLocal = anioDePayload(local);
+      if (anioRemoto && anioLocal && anioLocal !== anioRemoto) return;
       const featuresLocales = local.datos.features;
       const mapaLocal = new Map(), huellasLocales = new Map(), mapaRemoto = new Map();
       for (const f of featuresLocales) {
@@ -129,6 +155,7 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
         datosId: llaves.datosId, base: mapaHuellas(remoto.features),
         revisionSitio: remotoCompleto.revision || 0, fecha: new Date().toISOString()
       });
+      if (anioRemoto) guardarAnioBase(anioRemoto);
     } catch (error) {
       console.warn("Sincronización con el sitio:", error);
     }
@@ -138,6 +165,10 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
     const estado = leerEstadoSync();
     const local = await window.ApiApp.get("/api/datos");
     const features = (local && local.datos && local.datos.features) || [];
+    const anioDistinto = anioDistintoDe(local);
+    if (anioDistinto) {
+      return { version: 1, origen: "iphone", agregados: [], modificados: [], eliminados: [], total: 0, anioDistinto };
+    }
     if (!estado) {
       return { version: 1, origen: "iphone", agregados: [], modificados: [], eliminados: [], total: 0, sinBase: true };
     }
@@ -169,6 +200,9 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
       datosId: estado.datosId, base: mapaHuellas(features),
       revisionSitio: estado.revisionSitio || 0, fecha: new Date().toISOString()
     });
+    if (local && Number.isInteger(Number(local.anio)) && Number(local.anio) >= 2000 && !anioBase()) {
+      guardarAnioBase(local.anio);
+    }
   }
 
   async function obtenerToken() {
@@ -260,6 +294,12 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
     if (!dlg.open) dlg.showModal();
     try {
       const delta = await calcularDelta();
+      if (delta.anioDistinto) {
+        resumen.textContent = "El año en curso (" + delta.anioDistinto.actual + ") es distinto del año base del sitio (" + delta.anioDistinto.base + "). Volvé a " + delta.anioDistinto.base + " para publicar cambios.";
+        subir.disabled = true;
+        subir.onclick = null;
+        return;
+      }
       if (delta.sinBase) {
         resumen.textContent = "Abrí el sitio con internet una vez para sincronizar antes de publicar.";
         return;
@@ -305,7 +345,14 @@ window.PUBLICADOR_EP39 = {"repo":"ema4k789-coder/La-39","branch":"main","entrada
     if (!boton || !window.ApiApp) return;
     try {
       const delta = await calcularDelta();
+      if (delta.anioDistinto) {
+        boton.textContent = "Publicar sitio (año " + delta.anioDistinto.actual + ")";
+        boton.dataset.pendientes = "0";
+        boton.title = "El año en curso no coincide con el año base del sitio (" + delta.anioDistinto.base + ")";
+        return;
+      }
       const total = delta.sinBase ? 0 : delta.total;
+      boton.title = "Subir al sitio solo los cambios hechos en este teléfono";
       boton.textContent = total > 0 ? "Publicar sitio (" + total + ")" : "Publicar sitio";
       boton.dataset.pendientes = String(total);
     } catch (error) {}

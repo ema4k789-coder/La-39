@@ -302,7 +302,8 @@ window.MapaApp = {
     await loadData(true);
     const feature = features.find(f => f.properties && String(f.properties.persona_id) === String(id));
     if (!feature) return false;
-    selectStudent(String(id));
+    const elegido = selectStudent(String(id));
+    if (elegido === false) return "cancelado";
     if (String(selectedId) !== String(id)) return false;
     enfocarPunto(feature);
     if (typeof openStudentDialog === "function") openStudentDialog();
@@ -1571,7 +1572,7 @@ function renderCalificaciones(feature) {
 
 function selectStudent(id) {
   if (locationSaving || formSaving) { status("Esperá a que termine el guardado."); return; }
-  if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos y seleccionar otro alumno?")) return;
+  if (dirty && !confirm("Hay cambios sin guardar. ¿Descartarlos y seleccionar otro alumno?")) return false;
   selectedId = id;
   const feature = selectedFeature(), p = feature.properties;
   $("form").hidden = false;
@@ -1848,9 +1849,26 @@ $("form").addEventListener("input", event => {
   mostrarListaArriba();
   programarEncuadre();
 }));
+function sincronizarFiltroGrado(origen) {
+  const grado = $("grade"), gradoSel = $("statsGrado"), curso = $("statsCurso");
+  if (!grado) return;
+  if (origen === "statsGrado") {
+    grado.value = "";
+    if (curso) curso.value = "";
+    return;
+  }
+  if (origen === "statsCurso") {
+    const valor = curso ? curso.value : "";
+    grado.value = valor;
+    if (gradoSel) gradoSel.value = valor ? valor.split("-")[0] : "";
+    return;
+  }
+  const valor = grado.value || "";
+  if (gradoSel) gradoSel.value = valor ? valor.split("-")[0] : "";
+  if (curso) curso.value = valor;
+}
 $("grade").addEventListener("change", () => {
-  const curso = $("statsCurso");
-  if (curso && curso.value !== $("grade").value) curso.value = $("grade").value;
+  sincronizarFiltroGrado("grade");
   render();
   mostrarListaArriba();
   programarEncuadre();
@@ -1859,7 +1877,8 @@ $("grade").addEventListener("change", () => {
   const select = $(id);
   if (!select) return;
   select.addEventListener("change", () => {
-    if (id === "statsCurso" && $("grade").value !== select.value) $("grade").value = select.value;
+    if (id === "statsGrado") sincronizarFiltroGrado("statsGrado");
+    else if (id === "statsCurso") sincronizarFiltroGrado("statsCurso");
     render();
     mostrarListaArriba();
     programarEncuadre();
@@ -2026,7 +2045,7 @@ $("form").onsubmit = async event => {
     const result = await post("/api/guardar", { revision, id: selectedId, grado: targetGrade,
       campos: data, coordenadas: coords, referencia: reference });
     dirty = false;
-    if (moved) { $("grade").value = targetGrade; $("location").value = ""; }
+    if (moved) { $("grade").value = targetGrade; $("location").value = ""; sincronizarFiltroGrado("grade"); }
     await loadData(); formSaving = false; selectStudent(result.id);
     if (coords && $("location").value === "pending") { $("location").value = ""; render(); }
     if (coords) {
