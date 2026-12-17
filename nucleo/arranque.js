@@ -37,7 +37,7 @@
       }
     };
     await cargar("nucleo/calificaciones.js?v=4");
-    await cargar("app.js?v=36");
+    await cargar("app.js?v=37");
   }
 
   function leerBase64(blob) {
@@ -186,7 +186,7 @@
         }
       }
     };
-    await cargar("app.js?v=36");
+    await cargar("app.js?v=37");
     await cargar("salidas.js?v=2");
     await cargar("revision.js?v=3");
   }

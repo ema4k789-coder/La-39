@@ -1363,3 +1363,11 @@ body.editar-sexo .fila-accion { display: none; }
 .chip-sobreedad { min-height: 44px; padding: 0 10px; border-style: dashed; font-size: 12.5px; flex: none; }
 .chip-sobreedad.activo { border-style: solid; background: var(--acento-suave); border-color: var(--acento-borde); color: var(--acento-fuerte); }
 @media (max-width: 720px) { .barra-busqueda .chip-sobreedad { min-height: 36px; } }
+
+.panel-fecha-corregir { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #d99a5b; border-radius: 12px; background: #fff8ee; }
+.panel-fecha-corregir.oculto { display: none; }
+.panel-fecha-corregir .stats-lista-cabecera { margin-bottom: 4px; }
+.fecha-corregir-ayuda { margin: 0 0 8px; font-size: 12px; color: #7a4a20; }
+.panel-fecha-corregir .stats-alumno, #panelStatsFecha .stats-alumno { border-color: #e0a35e; background: #fffdf8; }
+.panel-fecha-corregir .stats-alumno span, #panelStatsFecha .stats-alumno span { color: #8a3b12; }
+#panelStatsFecha .aclaracion { margin: 0 0 8px; }

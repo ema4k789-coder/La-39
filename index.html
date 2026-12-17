@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="iconos/icon-192.png">
   <link rel="stylesheet" href="leaflet/leaflet.css">
-  <link rel="stylesheet" href="estilos.css?v=35">
+  <link rel="stylesheet" href="estilos.css?v=36">
   <link rel="stylesheet" href="estilos-ios.css?v=1">
   <link rel="stylesheet" href="estilos-acceso.css?v=1">
-  <script src="version.js?v=9"></script>
+  <script src="version.js?v=10"></script>
   <script>window.MODO_LOCAL = true;</script>
   <style>
     html, body { height: 100%; }
@@ -78,6 +78,11 @@
           </div>
           <div class="stats-lista-cabecera"><strong>Alumnos de la selección</strong><span id="statsListaResumen"></span></div>
           <div id="statsListaAlumnos" class="stats-lista-alumnos"></div>
+          <div id="statsFechaInvalida" class="stats-fecha-invalida" hidden>
+            <div class="stats-lista-cabecera"><strong>Sin fecha o fecha incorrecta</strong><span id="statsFechaResumen"></span></div>
+            <p class="stats-fecha-aviso">No se pueden clasificar por sobreedad. Tocá un alumno para corregir su fecha.</p>
+            <div id="statsListaFecha" class="stats-lista-alumnos"></div>
+          </div>
         </div>
       </section>
       <div class="filters" id="filters">

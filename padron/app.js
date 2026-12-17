@@ -206,6 +206,64 @@
     return false;
   }
 
+  function motivoFechaAlumno(alumno) {
+    const texto = String(alumno && alumno.nacimiento != null ? alumno.nacimiento : "").trim();
+    if (!texto) return "Sin fecha de nacimiento";
+    if (!window.CalificacionesApp) return "";
+    const anio = datos.anio || new Date().getFullYear();
+    return window.CalificacionesApp.edadEscolar(texto, anio) === null ? "Fecha inválida: " + texto : "";
+  }
+
+  function alumnosFechaParaCorregir() {
+    const tokens = tokensConsulta(filtros.consulta);
+    const buscaDocumento = consultaApuntaADocumento(filtros.consulta);
+    const cursoConsulta = cursoDeConsulta(filtros.consulta);
+    const lista = datos.alumnos.filter(alumno => {
+      if (filtros.grado && String(alumno.grado) !== filtros.grado) return false;
+      if (filtros.division && String(alumno.division).toUpperCase() !== filtros.division) return false;
+      if (cursoConsulta) {
+        if (String(alumno.grado) !== cursoConsulta.grado) return false;
+        if (cursoConsulta.division && String(alumno.division).toUpperCase() !== cursoConsulta.division) return false;
+      }
+      if (filtros.faltantes.has("dni") && alumno.dni) return false;
+      if (filtros.faltantes.has("direccion") && alumno.direccion) return false;
+      if (!motivoFechaAlumno(alumno)) return false;
+      if (!tokens.length) return true;
+      const registro = indice.get(alumno.id);
+      return tokens.every(token => coincideToken(registro, token, buscaDocumento));
+    });
+    lista.sort(compararAlumnos);
+    return lista;
+  }
+
+  function renderFechaCorregir() {
+    const panel = $("panelFechaCorregir");
+    if (!panel) return;
+    const activo = !!(filtros.sobreedad || filtros.faltantes.has("nacimiento"));
+    panel.classList.toggle("oculto", !activo);
+    if (!activo) return;
+    const lista = alumnosFechaParaCorregir();
+    if ($("fechaCorregirResumen")) $("fechaCorregirResumen").textContent =
+      lista.length + (lista.length === 1 ? " alumno" : " alumnos");
+    const contenedor = $("listaFechaCorregir");
+    if (!contenedor) return;
+    contenedor.textContent = "";
+    const fragmento = document.createDocumentFragment();
+    if (!lista.length) {
+      fragmento.appendChild(crear("p", "stats-vacio", "No hay alumnos sin fecha o con formato incorrecto."));
+    } else {
+      lista.forEach(alumno => {
+        const boton = crear("button", "stats-alumno stats-alumno-fecha");
+        boton.type = "button";
+        boton.appendChild(crear("strong", null, alumno.nombre));
+        boton.appendChild(crear("span", null, T.etiquetaCurso(alumno.grado, alumno.division) + " · " + motivoFechaAlumno(alumno)));
+        boton.addEventListener("click", () => abrirFicha(alumno.id));
+        fragmento.appendChild(boton);
+      });
+    }
+    contenedor.appendChild(fragmento);
+  }
+
   function alumnosFiltrados() {
     const tokens = tokensConsulta(filtros.consulta);
     const buscaDocumento = consultaApuntaADocumento(filtros.consulta);
@@ -283,6 +341,7 @@
 
   function renderAlumnos() {
     const lista = alumnosFiltrados();
+    renderFechaCorregir();
     const total = datos.alumnos.length;
     $("contadorAlumnos").textContent = total;
     const contenedor = $("listaAlumnos");
@@ -565,7 +624,7 @@
     return Object.keys(statsFiltros).some(clave => statsFiltros[clave].size > 0);
   }
 
-  function alumnoPasaStats(alumno, mapa) {
+  function alumnoPasaStats(alumno, mapa, ignorarSobreadad) {
     const regla = (grupo, valor) => !statsFiltros[grupo].size || statsFiltros[grupo].has(valor);
     if (!regla("grado", String(alumno.grado))) return false;
     if (!regla("division", String(alumno.division || "").toUpperCase())) return false;
@@ -575,7 +634,7 @@
     const permanece = info ? !!info.permanencia : !!alumno.permanencia;
     if (!regla("sexo", sexo)) return false;
     if (!regla("permanencia", permanece ? "si" : "no")) return false;
-    if (statsFiltros.sobreedad.size) {
+    if (!ignorarSobreadad && statsFiltros.sobreedad.size) {
       const anioEscolar = datos.anio || new Date().getFullYear();
       const anios = window.CalificacionesApp
         ? window.CalificacionesApp.aniosSobreedad(alumno.nacimiento, alumno.grado, anioEscolar)
@@ -589,6 +648,39 @@
   function alumnosEstadisticas() {
     const mapa = sexosDelMapa();
     return datos.alumnos.filter(alumno => alumnoPasaStats(alumno, mapa));
+  }
+
+  function alumnosStatsFechaParaCorregir() {
+    const mapa = sexosDelMapa();
+    return datos.alumnos.filter(alumno => alumnoPasaStats(alumno, mapa, true) && motivoFechaAlumno(alumno));
+  }
+
+  function renderStatsFechaCorregir() {
+    const panel = $("panelStatsFecha");
+    if (!panel) return;
+    const activo = hayFiltrosStats();
+    panel.classList.toggle("oculto", !activo);
+    if (!activo) return;
+    const lista = alumnosStatsFechaParaCorregir();
+    if ($("statsFechaResumen")) $("statsFechaResumen").textContent =
+      lista.length + (lista.length === 1 ? " alumno" : " alumnos");
+    const contenedor = $("statsListaFecha");
+    if (!contenedor) return;
+    contenedor.textContent = "";
+    const fragmento = document.createDocumentFragment();
+    if (!lista.length) {
+      fragmento.appendChild(crear("p", "stats-vacio", "No hay alumnos sin fecha o con formato incorrecto."));
+    } else {
+      lista.slice().sort(compararAlumnos).forEach(alumno => {
+        const boton = crear("button", "stats-alumno stats-alumno-fecha");
+        boton.type = "button";
+        boton.appendChild(crear("strong", null, alumno.nombre));
+        boton.appendChild(crear("span", null, T.etiquetaCurso(alumno.grado, alumno.division) + " · " + motivoFechaAlumno(alumno)));
+        boton.addEventListener("click", () => abrirFicha(alumno.id));
+        fragmento.appendChild(boton);
+      });
+    }
+    contenedor.appendChild(fragmento);
   }
 
   function construirFiltrosStats() {
@@ -728,6 +820,7 @@
     });
 
     renderStatsListaAlumnos(lista);
+    renderStatsFechaCorregir();
     renderTarjetasCurso(lista);
     renderTarjetasResumen(lista, sexoDeAlumno);
 
