@@ -1355,3 +1355,7 @@ body.editar-sexo .fila-accion { display: none; }
 .stats-alumno strong { flex: 1 1 140px; font-weight: 700; min-width: 0; overflow-wrap: break-word; word-break: break-word; }
 .stats-alumno span { flex: 0 1 auto; color: var(--suave); font-size: 11px; text-align: right; min-width: 0; max-width: 100%; overflow-wrap: break-word; word-break: break-word; }
 @media (max-width: 650px) { .stats-alumno { flex-direction: column; align-items: stretch; } .stats-alumno span { text-align: left; } }
+
+.stats-lista-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.stats-lista-cabecera h3 { margin: 0; }
+.stats-lista-cabecera .boton { font-size: 12px; padding: 6px 12px; }

@@ -616,6 +616,19 @@
     });
   }
 
+  function exportarStatsSeleccion() {
+    const lista = alumnosEstadisticas();
+    if (!lista.length) {
+      aviso("No hay alumnos con los filtros seleccionados para exportar.", "error");
+      return;
+    }
+    const libro = Excel.construirLibro(lista, datos.anio, "Selección filtrada");
+    const destino = Excel.descargarXlsx(libro, "Padron_" + datos.anio + "_seleccion_filtrada.xlsx");
+    aviso(destino === "telefono"
+      ? "Guardando la selección filtrada en Descargas."
+      : "Descargando la selección filtrada.");
+  }
+
   function renderStatsListaAlumnos(lista) {
     const contenedor = $("statsListaAlumnos");
     if (!contenedor) return;
@@ -2176,6 +2189,8 @@
       }
     });
     $("btnExportarTodo").addEventListener("click", exportarTodo);
+
+    if ($("statsExportar")) $("statsExportar").addEventListener("click", exportarStatsSeleccion);
     $("exportarTodoDatos").addEventListener("click", exportarTodo);
 
     $("formAlumno").addEventListener("submit", guardarAlumno);
