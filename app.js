@@ -489,8 +489,9 @@ function renderStatsFicha(lista) {
   titulo.className = "stats-ficha-titulo";
   titulo.textContent = "Ficha de la selección";
   contenedor.appendChild(titulo);
+  const totalBase = features.filter(f => alumnoCumpleFiltros(f, false, true)).length;
   const datos = [["Total", total],
-    ["Sobreedad", sobreedad + (total ? " (" + Math.round(sobreedad * 100 / total) + "%)" : "")],
+    ["Sobreedad", sobreedad + (totalBase ? " (" + Math.round(sobreedad * 100 / totalBase) + "% de " + totalBase + ")" : "")],
     ["Varones", varones], ["Mujeres", mujeres], ["Otros géneros", otros], ["Sin marcar", sinMarcar],
     ["Ubicados", ubicados], ["Pendientes", total - ubicados],
     ["Turno mañana", turnoManana], ["Turno tarde", turnoTarde]];

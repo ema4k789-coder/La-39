@@ -645,9 +645,9 @@
     return true;
   }
 
-  function alumnosEstadisticas() {
+  function alumnosEstadisticas(ignorarSobreadad) {
     const mapa = sexosDelMapa();
-    return datos.alumnos.filter(alumno => alumnoPasaStats(alumno, mapa));
+    return datos.alumnos.filter(alumno => alumnoPasaStats(alumno, mapa, ignorarSobreadad));
   }
 
   function alumnosStatsFechaParaCorregir() {
@@ -822,7 +822,7 @@
     renderStatsListaAlumnos(lista);
     renderStatsFechaCorregir();
     renderTarjetasCurso(lista);
-    renderTarjetasResumen(lista, sexoDeAlumno);
+    renderTarjetasResumen(lista, sexoDeAlumno, alumnosEstadisticas(true));
 
     renderBarras($("barrasDivision"), DIVISIONES.map(division => ({
       clave: division,
@@ -832,9 +832,10 @@
 
   }
 
-  function renderTarjetasResumen(lista, sexoDeAlumno) {
+  function renderTarjetasResumen(lista, sexoDeAlumno, base) {
     const contenedor = $("tarjetasResumen");
     if (!contenedor) return;
+    if (!Array.isArray(base)) base = lista;
     contenedor.textContent = "";
     const anio = datos.anio || new Date().getFullYear();
     const calcular = alumnos => {
@@ -854,7 +855,7 @@
       });
       return r;
     };
-    const tarjeta = (titulo, subtitulo, r) => {
+    const tarjeta = (titulo, subtitulo, r, totalBase) => {
       const card = crear("article", "tarjeta-grado");
       const cabecera = crear("div", "grado-cabecera");
       cabecera.appendChild(crear("h4", "grado-numero", titulo));
@@ -862,20 +863,20 @@
       card.appendChild(cabecera);
       card.appendChild(crear("p", "grado-divisiones", subtitulo));
       const dl = crear("dl", "grado-datos");
-      const filas = [["Sobreedad", r.sobreedad], ["Varones", r.V], ["Mujeres", r.M], ["Otros géneros", r.otros]];
-      if (r.sin) filas.push(["Sin marcar", r.sin]);
-      filas.forEach(([rotulo, cantidad]) => {
+      const filas = [["Sobreedad", r.sobreedad, totalBase], ["Varones", r.V, r.total], ["Mujeres", r.M, r.total], ["Otros géneros", r.otros, r.total]];
+      if (r.sin) filas.push(["Sin marcar", r.sin, r.total]);
+      filas.forEach(([rotulo, cantidad, denominador]) => {
         const grupo = crear("div");
         grupo.appendChild(crear("dt", null, rotulo));
-        grupo.appendChild(crear("dd", null, cantidad + "/" + r.total + " · " +
-          T.formatearPorcentaje(cantidad, r.total)));
+        grupo.appendChild(crear("dd", null, cantidad + "/" + denominador + " · " +
+          T.formatearPorcentaje(cantidad, denominador)));
         dl.appendChild(grupo);
       });
       card.appendChild(dl);
       const barra = crear("div", "grado-barra");
       barra.setAttribute("aria-hidden", "true");
       const relleno = crear("span");
-      relleno.style.width = (r.total ? Math.round(r.sobreedad * 100 / r.total) : 0) + "%";
+      relleno.style.width = (totalBase ? Math.round(r.sobreedad * 100 / totalBase) : 0) + "%";
       barra.appendChild(relleno);
       card.appendChild(barra);
       return card;
@@ -890,26 +891,29 @@
       contenedor.appendChild(grupo);
     };
     const general = calcular(lista);
-    agregar("General", [tarjeta("Toda la escuela", subtituloTurnos(general), general)]);
+    agregar("General", [tarjeta("Toda la escuela", subtituloTurnos(general), general, base.length)]);
     agregar("Por ciclo", [["1", "1° ciclo", "1° a 3°"], ["2", "2° ciclo", "4° a 6°"]].map(([ciclo, titulo, rango]) => {
-      const alumnos = lista.filter(alumno => {
+      const esDelCiclo = alumno => {
         const grado = Number(alumno.grado);
         return ciclo === "1" ? grado >= 1 && grado <= 3 : grado >= 4 && grado <= 6;
-      });
+      };
+      const alumnos = lista.filter(esDelCiclo);
       const r = calcular(alumnos);
-      return tarjeta(titulo, rango + " · " + subtituloTurnos(r), r);
+      return tarjeta(titulo, rango + " · " + subtituloTurnos(r), r, base.filter(esDelCiclo).length);
     }));
     agregar("Por turno", [
       ["TM", "Turno mañana (TM)", "Divisiones A y B"],
       ["TT", "Turno tarde (TT)", "Divisiones C y D"]
     ].map(([codigo, titulo, subtitulo]) => {
-      const alumnos = lista.filter(alumno => turnoDe(alumno) === codigo);
-      return tarjeta(titulo, subtitulo, calcular(alumnos));
+      const esDelTurno = alumno => turnoDe(alumno) === codigo;
+      const alumnos = lista.filter(esDelTurno);
+      return tarjeta(titulo, subtitulo, calcular(alumnos), base.filter(esDelTurno).length);
     }));
     agregar("Por grado", GRADOS.map(grado => {
-      const alumnos = lista.filter(alumno => String(alumno.grado) === grado);
+      const esDelGrado = alumno => String(alumno.grado) === grado;
+      const alumnos = lista.filter(esDelGrado);
       const r = calcular(alumnos);
-      return tarjeta(grado + "° grado", subtituloTurnos(r), r);
+      return tarjeta(grado + "° grado", subtituloTurnos(r), r, base.filter(esDelGrado).length);
     }));
   }
 
