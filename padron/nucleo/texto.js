@@ -39,6 +39,45 @@
     return limpio ? limpio.split(" ") : [];
   }
 
+  function distanciaEdicion(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let anterior2 = null;
+    let anterior = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const fila = [i];
+      for (let j = 1; j <= n; j++) {
+        const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+        let valor = Math.min(anterior[j] + 1, fila[j - 1] + 1, anterior[j - 1] + costo);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          valor = Math.min(valor, anterior2[j - 2] + 1);
+        }
+        fila.push(valor);
+      }
+      anterior2 = anterior;
+      anterior = fila;
+    }
+    return anterior[n];
+  }
+
+  function toleranciaEdicion(termino) {
+    if (termino.length >= 8) return 2;
+    if (termino.length >= 4) return 1;
+    return 0;
+  }
+
+  function coincidePalabra(termino, palabra) {
+    if (!termino || !palabra) return false;
+    if (palabra === termino) return true;
+    if (termino.length <= 2) return palabra.startsWith(termino);
+    if (palabra.includes(termino)) return true;
+    const tolerancia = toleranciaEdicion(termino);
+    return tolerancia > 0 && Math.abs(palabra.length - termino.length) <= tolerancia &&
+      distanciaEdicion(termino, palabra) <= tolerancia;
+  }
+
   function normalizarNombre(texto) {
     const limpio = limpiarEspacios(texto);
     return limpio ? limpio.toLocaleUpperCase("es") : "";
@@ -158,7 +197,8 @@
   }
 
   window.TextoPadron = {
-    limpiarEspacios, sinAcentos, normalizar, tokens, normalizarNombre,
+    limpiarEspacios, sinAcentos, normalizar, tokens, distanciaEdicion, toleranciaEdicion,
+    coincidePalabra, normalizarNombre,
     normalizarDireccion, tokensDireccion, tokensConsultaDireccion, tokenDireccion,
     etiquetaCurso, tokensCurso, formatearFecha, normalizarFecha,
     normalizarDni, formatearDni, normalizarTelefono, formatearPorcentaje

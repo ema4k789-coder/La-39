@@ -190,22 +190,23 @@
         registro.responsablePalabras.includes(token) ||
         registro.extraPalabras.includes(token);
     }
+    const listas = [registro.nombrePalabras, registro.cursoPalabras,
+      registro.direccionPalabras, registro.responsablePalabras, registro.extraPalabras];
     for (const variante of variantes) {
-      if (token.length <= 2) {
-        if (algunaPalabraEmpieza(registro.nombrePalabras, variante) ||
-            algunaPalabraEmpieza(registro.cursoPalabras, variante) ||
-            algunaPalabraEmpieza(registro.direccionPalabras, variante) ||
-            algunaPalabraEmpieza(registro.responsablePalabras, variante) ||
-            algunaPalabraEmpieza(registro.extraPalabras, variante)) return true;
-      } else {
-        if (registro.nombre.includes(variante) ||
-            registro.curso.includes(variante) ||
-            registro.direccion.includes(variante) ||
-            registro.responsable.includes(variante) ||
-            registro.extra.includes(variante)) return true;
+      if (variante.length <= 2) {
+        if (listas.some(lista => algunaPalabraEmpieza(lista, variante))) return true;
+      } else if (listas.some(lista => lista.some(palabra => T.coincidePalabra(variante, palabra)))) {
+        return true;
       }
     }
     return false;
+  }
+
+  function documentoConsulta(texto) {
+    const crudo = String(texto || "").trim();
+    if (!crudo || !/^[\d\s.\-()+]+$/.test(crudo)) return "";
+    const digitos = crudo.replace(/\D/g, "");
+    return digitos.length >= 5 ? digitos : "";
   }
 
   function motivoFechaAlumno(alumno) {
@@ -219,6 +220,7 @@
   function alumnosFechaParaCorregir() {
     const tokens = tokensConsulta(filtros.consulta);
     const buscaDocumento = consultaApuntaADocumento(filtros.consulta);
+    const documento = documentoConsulta(filtros.consulta);
     const cursoConsulta = cursoDeConsulta(filtros.consulta);
     const lista = datos.alumnos.filter(alumno => {
       if (filtros.grado && String(alumno.grado) !== filtros.grado) return false;
@@ -230,8 +232,9 @@
       if (filtros.faltantes.has("dni") && alumno.dni) return false;
       if (filtros.faltantes.has("direccion") && alumno.direccion) return false;
       if (!motivoFechaAlumno(alumno)) return false;
-      if (!tokens.length) return true;
+      if (!tokens.length && !documento) return true;
       const registro = indice.get(alumno.id);
+      if (documento) return !!(registro && (registro.dni.includes(documento) || registro.telefono.includes(documento)));
       return tokens.every(token => coincideToken(registro, token, buscaDocumento));
     });
     lista.sort(compararAlumnos);
@@ -269,6 +272,7 @@
   function alumnosFiltrados() {
     const tokens = tokensConsulta(filtros.consulta);
     const buscaDocumento = consultaApuntaADocumento(filtros.consulta);
+    const documento = documentoConsulta(filtros.consulta);
     const cursoConsulta = cursoDeConsulta(filtros.consulta);
     const faltantes = filtros.faltantes;
     const lista = datos.alumnos.filter(alumno => {
@@ -288,8 +292,9 @@
           : null;
         if (anios === null || !(anios > 0)) return false;
       }
-      if (!tokens.length) return true;
+      if (!tokens.length && !documento) return true;
       const registro = indice.get(alumno.id);
+      if (documento) return !!(registro && (registro.dni.includes(documento) || registro.telefono.includes(documento)));
       return tokens.every(token => coincideToken(registro, token, buscaDocumento));
     });
     lista.sort(compararAlumnos);
@@ -456,13 +461,19 @@
   function buscarAlumnosFamiliaPadron(alumno, consulta) {
     const palabrasBusqueda = T.normalizar(consulta).split(" ").filter(Boolean);
     if (!palabrasBusqueda.length || !alumno) return [];
+    const documento = documentoConsulta(consulta);
     const propioId = String(alumno.personaId || "");
     return datos.alumnos.filter(otro => {
       if (!otro || !otro.nombre) return false;
       if (alumno.id && otro.id === alumno.id) return false;
       if (propioId && String(otro.personaId || "") === propioId) return false;
-      const texto = T.normalizar([otro.nombre, otro.dni].join(" "));
-      return palabrasBusqueda.every(palabra => texto.includes(palabra));
+      const palabrasNombre = T.normalizar(otro.nombre).split(" ").filter(Boolean);
+      const dni = T.normalizarDni(otro.dni);
+      if (documento) return dni.includes(documento);
+      return palabrasBusqueda.every(palabra => {
+        if (/^\d+$/.test(palabra)) return dni.includes(palabra);
+        return palabrasNombre.some(nombre => T.coincidePalabra(palabra, nombre));
+      });
     }).slice(0, 8);
   }
 

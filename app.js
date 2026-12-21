@@ -326,17 +326,83 @@ function updateYearLabel() {
     : "Alumnos y domicilios · mapa offline";
 }
 
-// Búsqueda tolerante: sin tildes, sin importar mayúsculas ni el orden de las palabras.
+// Búsqueda tolerante: sin tildes, sin distinguir mayúsculas y con tolerancia a errores de tipeo.
+const TIPOS_DIRECCION_BUSQUEDA = {
+  av: "avenida", avda: "avenida", avenida: "avenida",
+  bv: "bulevar", bvd: "bulevar", bulevar: "bulevar",
+  pje: "pasaje", psje: "pasaje", pasaje: "pasaje",
+  diag: "diagonal", diagonal: "diagonal",
+  pza: "plaza", plaza: "plaza",
+  nro: "numero", num: "numero", numero: "numero"
+};
 function normalizarBusqueda(texto) {
   return String(texto == null ? "" : texto).normalize("NFD")
-    .replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim();
+}
+function canonizarBusqueda(texto) {
+  return normalizarBusqueda(texto).split(" ").filter(Boolean)
+    .map(palabra => TIPOS_DIRECCION_BUSQUEDA[palabra] || palabra).join(" ");
+}
+function distanciaEdicion(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let anterior2 = null;
+  let anterior = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const fila = [i];
+    for (let j = 1; j <= n; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+      let valor = Math.min(anterior[j] + 1, fila[j - 1] + 1, anterior[j - 1] + costo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        valor = Math.min(valor, anterior2[j - 2] + 1);
+      }
+      fila.push(valor);
+    }
+    anterior2 = anterior;
+    anterior = fila;
+  }
+  return anterior[n];
+}
+function toleranciaBusqueda(termino) {
+  if (termino.length >= 8) return 2;
+  if (termino.length >= 4) return 1;
+  return 0;
+}
+function palabraCoincideBusqueda(termino, palabra) {
+  if (!termino || !palabra) return false;
+  if (palabra === termino) return true;
+  if (termino.length <= 2) return palabra.startsWith(termino);
+  if (palabra.includes(termino)) return true;
+  const tolerancia = toleranciaBusqueda(termino);
+  return tolerancia > 0 && Math.abs(palabra.length - termino.length) <= tolerancia &&
+    distanciaEdicion(termino, palabra) <= tolerancia;
+}
+function crearBusquedaMapa(texto) {
+  const crudo = String(texto == null ? "" : texto).replace(/[.,]/g, "");
+  const normal = canonizarBusqueda(crudo);
+  return {
+    normal,
+    palabras: normal ? normal.split(" ").filter(Boolean) : [],
+    digitos: crudo.replace(/\D/g, "")
+  };
+}
+function terminoCoincideBusqueda(busqueda, termino) {
+  if (/^\d+$/.test(termino)) {
+    if (termino.length >= 3 && busqueda.digitos.includes(termino)) return true;
+    return busqueda.normal.includes(termino);
+  }
+  if (busqueda.palabras.some(palabra => palabraCoincideBusqueda(termino, palabra))) return true;
+  return busqueda.normal.includes(termino);
 }
 
 function alumnoCumpleFiltros(f, ignorarCurso, ignorarSobreadad) {
   if (!student(f)) return false;
   const p = f.properties || {};
-  const terminos = normalizarBusqueda($("search").value).split(" ").filter(Boolean);
+  const busqueda = crearBusquedaMapa($("search").value);
+  const terminos = busqueda.palabras;
   const curso = $("grade").value;
   if (!ignorarCurso && curso && gradeOf(p) !== curso) return false;
   if ($("location").value === "pending" && validGeometry(f)) return false;
@@ -352,9 +418,9 @@ function alumnoCumpleFiltros(f, ignorarCurso, ignorarSobreadad) {
     if (sobre === "con" ? clasif !== "con" : clasif !== "sin") return false;
   }
   if (!terminos.length) return true;
-  const buscable = normalizarBusqueda([p.nombre_persona, p.numero_alumno, p.dni,
+  const buscable = crearBusquedaMapa([p.nombre_persona, p.numero_alumno, p.dni,
     p.direccion_texto, p.referente_familiar].join(" "));
-  return terminos.every(termino => buscable.includes(termino));
+  return terminos.every(termino => terminoCoincideBusqueda(buscable, termino));
 }
 
 function visibleStudents() {
@@ -978,13 +1044,13 @@ function etiquetaFamiliar(vinculo, otro) {
 }
 
 function buscarAlumnosFamilia(p, consulta) {
-  const palabras = normalizarBusqueda(consulta).split(" ").filter(Boolean);
+  const palabras = crearBusquedaMapa(consulta).palabras;
   if (!palabras.length) return [];
   return features.filter(feature => {
     const q = feature.properties || {};
     if (!student(feature) || q.persona_id === p.persona_id || !q.nombre_persona) return false;
-    const texto = normalizarBusqueda([q.nombre_persona, q.dni, q.numero_alumno].join(" "));
-    return palabras.every(palabra => texto.includes(palabra));
+    const buscable = crearBusquedaMapa([q.nombre_persona, q.dni, q.numero_alumno].join(" "));
+    return palabras.every(palabra => terminoCoincideBusqueda(buscable, palabra));
   }).slice(0, 8);
 }
 
