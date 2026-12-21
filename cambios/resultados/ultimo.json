@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "fecha": "2026-12-16T19:07:40.008Z",
+  "fecha": "2026-12-21T14:26:50.433Z",
   "procesados": [
     {
-      "archivo": "cambio-1797448046523.json",
+      "archivo": "cambio-1797863191228.json",
       "agregados": 0,
       "modificados": 2,
       "eliminados": 0
@@ -14,5 +14,5 @@
     "modificados": 2,
     "eliminados": 0
   },
-  "revision": 375
+  "revision": 378
 }
