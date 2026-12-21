@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f2ec">
   <title>Padrón · Escuela Primaria 39</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8440a'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3E39%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="estilos.css?v=22">
+  <link rel="stylesheet" href="estilos.css?v=23">
   <link rel="stylesheet" href="../estilos-acceso.css?v=1">
 <link rel="stylesheet" href="tema-plastilina.css?v=11">
 </head>
@@ -327,6 +327,27 @@
           <label class="campo">Actividad del responsable
             <input id="campoActividad" type="text" maxlength="70" autocomplete="off">
           </label>
+          <div class="campo ancho" id="familiaAlumno">
+            <div class="familia-bloque">
+              <div class="familia-cabecera">
+                <span id="familiaTitulo">Familiares en la escuela</span>
+                <button type="button" id="familiaToggle" class="familia-toggle" aria-pressed="false" title="Mostrar u ocultar las opciones para vincular familiares">Agregar familiar</button>
+              </div>
+              <div class="familia-editor" id="familiaEditor" hidden>
+                <div class="familia-controles">
+                  <select id="familiaParentesco" aria-label="Parentesco del familiar">
+                    <option value="hermano:M">Hermano</option><option value="hermano:F">Hermana</option>
+                    <option value="primo:M">Primo</option><option value="primo:F">Prima</option>
+                    <option value="tio:M">Tío</option><option value="tio:F">Tía</option>
+                  </select>
+                  <input id="familiaBuscar" type="search" placeholder="Buscar por nombre o DNI" autocomplete="off" aria-label="Buscar familiar en el padrón">
+                </div>
+                <ul id="familiaResultados" class="familia-resultados" hidden></ul>
+              </div>
+              <p id="familiaEstado" class="familia-vacio" role="status" hidden></p>
+              <ul id="familiaVinculos" class="familia-vinculos"></ul>
+            </div>
+          </div>
           <div class="campo ancho bloque-calificaciones" id="calificacionesAlumno"></div>
           <label class="campo ancho">Observaciones
             <textarea id="campoObservaciones" rows="3" maxlength="500"></textarea>
@@ -508,12 +529,12 @@
       var lista = [
         "vendor/xlsx.full.min.js",
         "nucleo/texto.js?v=2",
-        "nucleo/almacen.js",
+        "nucleo/almacen.js?v=2",
         "nucleo/calificaciones.js?v=4",
         "nucleo/excel.js?v=5",
         "nucleo/actualizacion.js?v=2",
-        "nucleo/integracion.js?v=4",
-        "app.js?v=36"
+        "nucleo/integracion.js?v=5",
+        "app.js?v=37"
       ];
       for (var i = 0; i < lista.length; i++) {
         await new Promise(function(resolver, rechazar) {

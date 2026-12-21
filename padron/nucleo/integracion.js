@@ -306,6 +306,36 @@
     return resultado;
   }
 
+  async function vincularFamiliar(personaId, familiarId, tipo, genero) {
+    const conector = api();
+    if (!conector) throw new Error("No hay conexión con la base del mapa.");
+    await cola.catch(() => {});
+    const resultado = await conector.post("/api/familiar", {
+      revision,
+      id: String(personaId || ""),
+      familiarId: String(familiarId || ""),
+      tipo: String(tipo || ""),
+      genero: String(genero || "").toUpperCase(),
+      accion: "agregar"
+    });
+    revision = Number(resultado.revision) || revision;
+    return resultado;
+  }
+
+  async function quitarFamiliar(personaId, familiarId) {
+    const conector = api();
+    if (!conector) throw new Error("No hay conexión con la base del mapa.");
+    await cola.catch(() => {});
+    const resultado = await conector.post("/api/familiar", {
+      revision,
+      id: String(personaId || ""),
+      familiarId: String(familiarId || ""),
+      accion: "quitar"
+    });
+    revision = Number(resultado.revision) || revision;
+    return resultado;
+  }
+
   function sincronizar(alumnos) {
     const tarea = cola.then(() => sincronizarAhora(alumnos));
     cola = tarea.catch(() => {});
@@ -336,5 +366,5 @@
     return lectura;
   }
 
-  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar, marcarSexo, cambiarAnio };
+  window.IntegracionPadron = { disponible, lista, pendienteDeGuardar, conectar, cargar, sincronizar, refrescar, marcarSexo, vincularFamiliar, quitarFamiliar, cambiarAnio };
 })();

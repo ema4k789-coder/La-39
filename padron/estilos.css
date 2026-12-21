@@ -1372,3 +1372,24 @@ body.editar-sexo .fila-accion { display: none; }
 .panel-fecha-corregir .stats-alumno, #panelStatsFecha .stats-alumno { border-color: #e0a35e; background: #fffdf8; }
 .panel-fecha-corregir .stats-alumno span, #panelStatsFecha .stats-alumno span { color: #8a3b12; }
 #panelStatsFecha .aclaracion { margin: 0 0 8px; }
+
+/* Familiares dentro de la escuela */
+.familia-bloque{margin:0;padding:10px 12px;border:1px solid #d8c7b3;border-radius:10px;background:#fbf8f3}
+.familia-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;color:#3a2c1e}
+.familia-toggle{font-size:12px;padding:3px 9px;border:1px solid #c9b59e;border-radius:999px;background:#fff;color:#3a2c1e;cursor:pointer;touch-action:manipulation}
+.familia-toggle.on{background:#166534;border-color:#166534;color:#fff}
+.familia-editor{margin-top:8px}
+.familia-controles{display:flex;gap:6px;flex-wrap:wrap}
+.familia-controles select{flex:0 1 auto;width:auto;max-width:100%}
+.familia-controles input{flex:1 1 180px;min-width:0;width:auto}
+.familia-resultados{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.familia-resultado{width:100%;text-align:left;padding:6px 8px;border:1px solid #d8c7b3;border-radius:7px;background:#fff;font-size:12px;font-weight:450;color:#3a2c1e;cursor:pointer;touch-action:manipulation}
+.familia-vacio{margin:6px 0 0;padding:2px;font-size:12px;font-weight:450;color:#75634f}
+.familia-vinculos{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.familia-vinculos:empty{display:none}
+.familia-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #d8c7b3;border-radius:7px;background:#fff;font-size:13px;font-weight:450;color:#3a2c1e}
+.familia-item strong{font-weight:700}
+.familia-ir{display:flex;align-items:baseline;gap:4px;flex:1 1 auto;min-width:0;padding:0;border:0;background:transparent;color:#3a2c1e;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.familia-ir::after{content:"›";margin-left:auto;font-size:18px;line-height:1;color:#8a5a2b}
+.familia-ir:hover strong,.familia-ir:focus-visible strong{text-decoration:underline}
+.familia-quitar{font-size:11px;padding:2px 7px;border:1px solid #d8c7b3;border-radius:6px;background:#fff;color:#8a2c2c;cursor:pointer;touch-action:manipulation}

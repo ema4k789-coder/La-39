@@ -4,9 +4,9 @@
 // Actualización 2.7.7: base con los 772 alumnos del 01/12/2026 y lista de
 // Revisión vacía (los casos se agregan en cada equipo). La r5 fuerza a renovar
 // la caché publicada al cambiar la base y la sección Revisión.
-importScripts("./version.js?v=9");
+importScripts("./version.js?v=10");
 
-const CACHE = "ep39-" + self.VERSION_APP + "-r63";
+const CACHE = "ep39-" + self.VERSION_APP + "-r64";
 const ARCHIVOS = [
   "./index.html",
   "./tema-plastilina.css",

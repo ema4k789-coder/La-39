@@ -27,6 +27,8 @@
   let alumnoEditando = null;
   let calificacionesActual = null;
   let fichaAbiertaId = null;
+  let familiaAbiertaId = "";
+  let familiaTrabajando = false;
   let armadoEliminar = false;
   let temporizadorEliminar = null;
   let filaArmada = null;
@@ -421,15 +423,212 @@
   }
 
   const FAMILIA_BASE = { hermano: "Hermano", primo: "Primo", tio: "Tío", sobrino: "Sobrino" };
+  function generoFamiliarPadron(sexo) {
+    const valor = String(sexo || "").toUpperCase();
+    if (valor === "M" || valor === "MT") return "F";
+    if (valor === "V" || valor === "VT") return "M";
+    return "";
+  }
+
   function etiquetaFamiliarPadron(vinculo, sexo) {
     const base = FAMILIA_BASE[(vinculo && vinculo.tipo) || ""] || "Familiar";
-    let genero = (vinculo && vinculo.genero) || "";
-    if (!genero) {
-      const valor = String(sexo || "").toUpperCase();
-      genero = valor === "M" || valor === "MT" ? "F" : valor === "V" || valor === "VT" ? "M" : "";
-    }
+    const genero = (vinculo && vinculo.genero) || generoFamiliarPadron(sexo);
     if (!genero) return base + "/a";
     return genero === "F" ? base.slice(0, -1) + "a" : base;
+  }
+
+  function estadoFamiliaPadron(texto) {
+    const caja = $("familiaEstado");
+    if (!caja) return;
+    caja.textContent = texto || "";
+    caja.hidden = !texto;
+  }
+
+  function refrescarMapaAbierto() {
+    try {
+      if (window.parent && window.parent.MapaApp &&
+          typeof window.parent.MapaApp.refrescar === "function") {
+        window.parent.MapaApp.refrescar();
+      }
+    } catch (error) {}
+  }
+
+  function buscarAlumnosFamiliaPadron(alumno, consulta) {
+    const palabrasBusqueda = T.normalizar(consulta).split(" ").filter(Boolean);
+    if (!palabrasBusqueda.length || !alumno) return [];
+    const propioId = String(alumno.personaId || "");
+    return datos.alumnos.filter(otro => {
+      if (!otro || !otro.nombre) return false;
+      if (alumno.id && otro.id === alumno.id) return false;
+      if (propioId && String(otro.personaId || "") === propioId) return false;
+      const texto = T.normalizar([otro.nombre, otro.dni].join(" "));
+      return palabrasBusqueda.every(palabra => texto.includes(palabra));
+    }).slice(0, 8);
+  }
+
+  function renderResultadosFamiliaPadron(alumno, consulta) {
+    const lista = $("familiaResultados");
+    if (!lista) return;
+    lista.textContent = "";
+    if (!String(consulta || "").trim()) { lista.hidden = true; return; }
+    const encontrados = buscarAlumnosFamiliaPadron(alumno, consulta);
+    if (!encontrados.length) {
+      lista.appendChild(crear("li", "familia-vacio", "Sin coincidencias en el padrón."));
+      lista.hidden = false;
+      return;
+    }
+    encontrados.forEach(otro => {
+      const item = crear("li");
+      const boton = crear("button", "familia-resultado",
+        otro.nombre + " · " + (otro.dni || "sin DNI") + " · " + T.etiquetaCurso(otro.grado, otro.division));
+      boton.type = "button";
+      boton.addEventListener("click", evento => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        const partes = $("familiaParentesco").value.split(":");
+        vincularFamiliarPadron(alumno, otro, partes[0], partes[1]);
+      });
+      item.appendChild(boton);
+      lista.appendChild(item);
+    });
+    lista.hidden = false;
+  }
+
+  function renderFamiliaPadron(alumno) {
+    const lista = $("familiaVinculos");
+    const toggle = $("familiaToggle");
+    const editor = $("familiaEditor");
+    if (!lista || !toggle || !editor) return;
+    const personaId = alumno ? String(alumno.personaId || "") : "";
+    const conectado = !!(Integracion && Integracion.disponible());
+    const puede = !!(alumno && personaId && conectado);
+    const abierto = puede && String(familiaAbiertaId || "") === String(alumno.id || "");
+    lista.textContent = "";
+    const vinculos = alumno && Array.isArray(alumno.familiares) ? alumno.familiares : [];
+    let mostrados = 0;
+    vinculos.forEach(vinculo => {
+      const otro = datos.alumnos.find(item =>
+        String(item.personaId || "") === String((vinculo && vinculo.id) || ""));
+      if (!otro) return;
+      mostrados += 1;
+      const item = crear("li", "familia-item");
+      const ir = crear("button", "familia-ir");
+      ir.type = "button";
+      ir.title = "Abrir la ficha de " + (otro.nombre || "este alumno");
+      ir.appendChild(crear("strong", null, otro.nombre || "Alumno"));
+      ir.appendChild(document.createTextNode(" · " + etiquetaFamiliarPadron(vinculo, otro.sexo)));
+      ir.addEventListener("click", evento => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        cerrarFicha();
+        setTimeout(() => abrirFicha(otro.id), 0);
+      });
+      item.appendChild(ir);
+      if (abierto) {
+        const quitar = crear("button", "familia-quitar", "Quitar");
+        quitar.type = "button";
+        quitar.addEventListener("click", evento => {
+          evento.preventDefault();
+          evento.stopPropagation();
+          quitarFamiliarPadron(alumno, otro);
+        });
+        item.appendChild(quitar);
+      }
+      lista.appendChild(item);
+    });
+    const titulo = $("familiaTitulo");
+    if (titulo) titulo.textContent = mostrados
+      ? "Familiares en la escuela (" + mostrados + ")"
+      : "Familiares en la escuela";
+    toggle.hidden = !puede;
+    toggle.textContent = abierto ? "Ocultar opciones" : "Agregar familiar";
+    toggle.classList.toggle("on", abierto);
+    toggle.setAttribute("aria-pressed", abierto ? "true" : "false");
+    editor.hidden = !abierto;
+    if (!puede) {
+      estadoFamiliaPadron(!alumno ? "" : !personaId
+        ? "Guardá el alumno para vincular familiares."
+        : !conectado ? "Sin conexión con la base del mapa." : "");
+    }
+    if (!abierto) {
+      const buscar = $("familiaBuscar");
+      if (buscar) buscar.value = "";
+      renderResultadosFamiliaPadron(alumno, "");
+    }
+  }
+
+  async function vincularFamiliarPadron(alumno, otro, tipo, genero) {
+    if (!alumno || !otro || familiaTrabajando) return;
+    if (!alumno.personaId || !otro.personaId) {
+      estadoFamiliaPadron("Guardá primero el alumno para vincular familiares.");
+      return;
+    }
+    familiaTrabajando = true;
+    estadoFamiliaPadron("Guardando familiar…");
+    try {
+      if (!Integracion || !Integracion.disponible()) throw new Error("Sin conexión con la base del mapa.");
+      await Integracion.vincularFamiliar(alumno.personaId, otro.personaId, tipo, genero);
+      familiaAbiertaId = alumno.id;
+      const lectura = await recargarDesdeMapa();
+      if (!lectura) throw new Error("No se pudo actualizar el padrón.");
+      const actual = datos.alumnos.find(item => item.id === alumno.id) || null;
+      if (actual) alumnoEditando = actual;
+      estadoFamiliaPadron((otro.nombre || "El familiar") + " quedó vinculado. El vínculo aparece también en su ficha.");
+      aviso((otro.nombre || "El familiar") + " quedó vinculado.", "exito");
+      refrescarMapaAbierto();
+    } catch (error) {
+      estadoFamiliaPadron("No se pudo vincular: " + error.message);
+    } finally {
+      familiaTrabajando = false;
+      const actual = datos.alumnos.find(item => item.id === (alumno && alumno.id)) || alumnoEditando;
+      if (actual) renderFamiliaPadron(actual);
+    }
+  }
+
+  async function quitarFamiliarPadron(alumno, otro) {
+    if (!alumno || !otro || familiaTrabajando) return;
+    if (!alumno.personaId || !otro.personaId) return;
+    familiaTrabajando = true;
+    estadoFamiliaPadron("Quitando vínculo…");
+    try {
+      if (!Integracion || !Integracion.disponible()) throw new Error("Sin conexión con la base del mapa.");
+      await Integracion.quitarFamiliar(alumno.personaId, otro.personaId);
+      familiaAbiertaId = alumno.id;
+      const lectura = await recargarDesdeMapa();
+      if (!lectura) throw new Error("No se pudo actualizar el padrón.");
+      const actual = datos.alumnos.find(item => item.id === alumno.id) || null;
+      if (actual) alumnoEditando = actual;
+      estadoFamiliaPadron("Vínculo con " + (otro.nombre || "el familiar") + " quitado. También se quitó de su ficha.");
+      aviso("Vínculo con " + (otro.nombre || "el familiar") + " quitado.", "exito");
+      refrescarMapaAbierto();
+    } catch (error) {
+      estadoFamiliaPadron("No se pudo quitar: " + error.message);
+    } finally {
+      familiaTrabajando = false;
+      const actual = datos.alumnos.find(item => item.id === (alumno && alumno.id)) || alumnoEditando;
+      if (actual) renderFamiliaPadron(actual);
+    }
+  }
+
+  function configurarFamiliaPadron() {
+    const toggle = $("familiaToggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", evento => {
+      evento.preventDefault();
+      const alumno = alumnoEditando;
+      if (!alumno || !alumno.personaId || !Integracion || !Integracion.disponible()) return;
+      familiaAbiertaId = familiaAbiertaId === alumno.id ? "" : alumno.id;
+      estadoFamiliaPadron("");
+      renderFamiliaPadron(alumno);
+      if (familiaAbiertaId) $("familiaBuscar").focus();
+    });
+    $("familiaBuscar").addEventListener("input", () => {
+      const alumno = alumnoEditando;
+      if (alumno) renderResultadosFamiliaPadron(alumno, $("familiaBuscar").value);
+    });
+    $("familiaBuscar").addEventListener("keydown", evento => {
+      if (evento.key === "Enter") evento.preventDefault();
+    });
   }
 
   function filaAlumno(alumno) {
@@ -1283,6 +1482,9 @@
     const alumno = id ? datos.alumnos.find(item => item.id === id) : null;
     alumnoEditando = alumno || null;
     fichaAbiertaId = alumno ? alumno.id : null;
+    familiaAbiertaId = "";
+    familiaTrabajando = false;
+    estadoFamiliaPadron("");
     $("formAlumno").reset();
     $("avisoDuplicado").classList.add("oculto");
     $("avisoDuplicado").textContent = "";
@@ -1316,6 +1518,7 @@
     $("nuevaEtiqueta").value = "";
     renderEtiquetasFicha();
     renderCalificaciones(alumno);
+    renderFamiliaPadron(alumno);
     $("dialogoAlumno").showModal();
     setTimeout(() => $("campoNombre").focus(), 40);
   }
@@ -2681,6 +2884,7 @@
     if (Integracion) Integracion.conectar(aplicarMapa);
     window.PadronApp = { recargarDesdeMapa, ubicarAlumno };
     configurarEventos();
+    configurarFamiliaPadron();
     configurarHojasMoviles();
     reconstruirIndice();
     construirFiltrosStats();

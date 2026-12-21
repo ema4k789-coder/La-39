@@ -22,6 +22,11 @@
       observaciones: String(alumno.observaciones || ""),
       calificaciones: alumno.calificaciones && typeof alumno.calificaciones === "object" ?
         JSON.parse(JSON.stringify(alumno.calificaciones)) : {},
+      familiares: Array.isArray(alumno.familiares) ? alumno.familiares.map(vinculo => ({
+        id: String((vinculo && vinculo.id) || ""),
+        tipo: String((vinculo && vinculo.tipo) || ""),
+        genero: String((vinculo && vinculo.genero) || "").toUpperCase()
+      })).filter(vinculo => vinculo.id) : [],
       modificado: String(alumno.modificado || "")
     };
   }
